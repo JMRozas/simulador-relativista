@@ -40,6 +40,7 @@ main{max-width:1320px;margin:0 auto;padding:18px 20px 40px}
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
 .stage{position:relative;background:#000;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:16/10;width:100%}
 .stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas[hidden],.checks label[hidden],.checks[hidden]{display:none}
 .stage canvas:active{cursor:grabbing}
 .stage canvas.lab{position:absolute;inset:0;pointer-events:none;cursor:default}
 .hud{position:absolute;left:10px;top:10px;font:12px/1.45 var(--mono);color:#dfe6f2;background:rgba(6,8,15,.62);padding:6px 9px;border-radius:6px;pointer-events:none;max-width:calc(100% - 20px);font-variant-numeric:tabular-nums}
@@ -65,6 +66,8 @@ body.fs-lock{overflow:hidden}
 .hint{position:absolute;right:10px;bottom:8px;font:11px var(--body);color:rgba(220,228,240,.55);pointer-events:none}
 .note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(440px,86%);background:rgba(8,11,19,.9);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14px;text-align:left}
 .note[hidden]{display:none}
+.note{max-height:82%;overflow:auto;z-index:5}
+.note .btns{margin-top:10px;justify-content:flex-end}
 .note b{color:var(--accent);font-weight:600}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 16px 14px;display:flex;flex-direction:column}
 .group{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
@@ -117,18 +120,37 @@ footer{max-width:1320px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
   .hud{font-size:10.5px;padding:4px 7px;left:6px;top:6px}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.gwrow{display:flex;flex-direction:column;gap:14px;min-width:0}
+.gwside{display:flex;flex-direction:column;gap:14px;min-width:0}
+.gwside > [hidden]{display:none}
+/* en pantallas anchas, las gráficas y la malla a la derecha de la animación (como en el programa de escritorio) */
+@media (min-width:1100px), (min-width:760px) and (max-width:960px){
+  .gwrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+  .gwrow > .stage{aspect-ratio:1/1}
+  .gwside .gwcharts{grid-template-columns:1fr;gap:10px}
+  .gwside .chartwrap{height:128px}
+  .gwside .meshwrap{aspect-ratio:4/3}
+}
+.mod.fs .col > .gwrow{display:block;height:100%}
+.mod.fs .gwrow > :not(.stage){display:none}
+.gwcharts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.gwcharts h4{font-weight:500;font-size:12.5px;color:var(--muted)}
+.meshwrap{position:relative;aspect-ratio:16/9;width:100%}
+.meshwrap canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:6px}
+@media (max-width:700px){.gwcharts{grid-template-columns:1fr} #hud-gw .gwtit{display:none}}
 </style>
 </head>
 <body>
 <header>
   <h1>Simulador <em>relativista</em></h1>
-  <p class="sub">Relatividad especial y general calculadas en el navegador: aberración y Doppler a velocidades extremas, la rotación de Terrell, geodésicas de luz y la caída hacia un agujero negro de Schwarzschild.</p>
+  <p class="sub">Relatividad especial y general calculadas en el navegador: aberración y Doppler a velocidades extremas, la rotación de Terrell, geodésicas de luz, la caída hacia un agujero negro y la fusión de dos agujeros negros con sus ondas gravitacionales.</p>
 </header>
 <nav role="tablist" aria-label="Módulos">
   <button role="tab" data-tab="viaje" aria-selected="true">Viaje interestelar</button>
   <button role="tab" data-tab="objetos" aria-selected="false">Objetos veloces</button>
   <button role="tab" data-tab="luz" aria-selected="false">Luz y órbitas</button>
   <button role="tab" data-tab="agujero" aria-selected="false">Agujero negro</button>
+  <button role="tab" data-tab="ondas" aria-selected="false">Ondas gravitacionales</button>
 </nav>
 <main>
 
@@ -243,6 +265,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
         <li><b>Lo que se mide</b> (línea discontinua azul): posiciones simultáneas en tu sistema de referencia. El objeto está contraído a L/γ en la dirección del movimiento.</li>
         <li><b>Lo que ve una cámara</b> (relleno): la luz de cada punto tarda distinto en llegar. Para cada punto se resuelve <span class="f">c(t − t<sub>e</sub>) = |r(t<sub>e</sub>)|</span> y se dibuja donde estaba al emitir.</li>
         <li><b>Rotación de Terrell–Penrose.</b> Un objeto visto bajo un ángulo pequeño no parece aplastado sino girado unos arcsin β: ves su cara trasera. Una esfera mantiene el contorno circular. Al acercarse el objeto parece estirado y al alejarse, comprimido.</li>
+        <li><b>Objetos que giran.</b> Cada punto sigue su propia línea de universo: gira con velocidad angular Ω en el sistema del centro del objeto y ese sistema se mueve con β. Para cada punto se resuelve su tiempo de emisión por separado (ya no hay fórmula cerrada) y su Doppler con la suma relativista de velocidades. En una rueda que rueda sin deslizar, el punto de abajo está en reposo y el de arriba va a <span class="f">2β/(1 + β²)</span>, no a 2β. Se ven los radios curvados: incluso en la forma medida, porque los puntos a distinta x tienen relojes desincronizados para el sistema de la cámara (relatividad de la simultaneidad); en la vista de la cámara se suma el retraso de la luz. La rueda se define como rígida en el sistema de su centro, pero un disco rígido no puede ponerse a girar así: su borde se contrae y sus radios no (paradoja de Ehrenfest), lo que muestra que en relatividad no existen los cuerpos perfectamente rígidos.</li>
         <li>Las siluetas de referencia se colocan en la posición de la que salió la luz del centro, para comparar solo la forma. El mapa de la esquina muestra la escena desde arriba: dónde está el objeto <i>ahora</i> y desde dónde salió la luz que ves.</li>
       </ul>
     </details>
@@ -250,10 +273,16 @@ footer{max-width:1320px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
   <aside class="panel" aria-label="Controles de objetos">
     <div class="group">
       <h3>Objeto</h3>
-      <div class="seg" id="o-shape"><button data-v="cubo" aria-pressed="true">Cubo</button><button data-v="esfera" aria-pressed="false">Esfera</button><button data-v="tren" aria-pressed="false">Tren</button><button data-v="regla" aria-pressed="false">Regla</button></div>
+      <div class="seg" id="o-shape"><button data-v="cubo" aria-pressed="true">Cubo</button><button data-v="esfera" aria-pressed="false">Esfera</button><button data-v="tren" aria-pressed="false">Tren</button><button data-v="regla" aria-pressed="false">Regla</button><button data-v="rueda" aria-pressed="false">Rueda</button></div>
       <div class="ctl"><div class="row"><label for="o-beta">Velocidad β</label><output id="o-beta-v"></output></div><input type="range" id="o-beta" min="0" max="0.995" step="0.001" value="0.9"></div>
       <div class="ctl"><div class="row"><label for="o-time">Tiempo</label><output id="o-time-v"></output></div><input type="range" id="o-time" min="-1.6" max="1.6" step="0.001" value="0.35"></div>
       <div class="btns"><button class="btn primary" id="o-play">Reproducir</button></div>
+    </div>
+    <div class="group">
+      <h3>Giro del objeto</h3>
+      <div class="seg" id="o-axis"><button data-v="none" aria-pressed="true">Sin giro</button><button data-v="z" aria-pressed="false">Eje hacia la cámara</button><button data-v="y" aria-pressed="false">Eje vertical</button></div>
+      <div class="ctl"><div class="row"><label for="o-wrot">Velocidad del borde (en su sistema)</label><output id="o-wrot-v"></output></div><input type="range" id="o-wrot" min="-0.99" max="0.99" step="0.01" value="0.6"></div>
+      <div class="checks"><label><input type="checkbox" id="o-roll"> Rueda que rueda sin deslizar (borde = β)</label></div>
     </div>
     <div class="group">
       <h3>Capas</h3>
@@ -284,6 +313,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
         <li><b>Deflexión</b> en campo débil: α ≈ 2r<sub>s</sub>/b + (15π/16)(r<sub>s</sub>/b)². El valor medido integra la geodésica desde ±3000 r<sub>s</sub>.</li>
         <li><b>Fuente puntual estática.</b> Solo escapa la luz emitida dentro del cono <span class="f">sin ψ<sub>c</sub> = (3√3/2)(r<sub>s</sub>/r)√(1 − r<sub>s</sub>/r)</span>, medido desde la vertical hacia fuera.</li>
         <li><b>Onda.</b> Una onda plana de longitud λ llega desde la izquierda. Cada multipolo l se integra con la ecuación radial de un campo sin masa de espín s, <span class="f">d²u/dr*² + [ω² − V] u = 0</span>, con <span class="f">V = (1 − r<sub>s</sub>/r)[l(l+1)/r² + (1 − s²) r<sub>s</sub>/r³]</span> para s = 0, 1 y 2 (Regge–Wheeler) y <span class="f">V = W² + dW/dr*</span>, <span class="f">W = (j + ½)√(1 − r<sub>s</sub>/r)/r</span> para s = ½ (Dirac), con onda puramente entrante en el horizonte; la suma de multipolos da el campo. La absorción es <span class="f">σ = (π/ω²) Σ (2l+1) Γ<sub>l</sub></span>: tiende a 27π(GM/c²)² cuando λ ≪ r<sub>s</sub> y cae como ω² cuando λ ≫ r<sub>s</sub>, porque la luz rodea el agujero por difracción. Los multipolos con l &lt; s no existen para ese campo y se dejan como onda libre. El mapa usa una suma escalar con el potencial de cada espín y no representa la polarización ni el carácter espinorial; la absorción sí es la del campo de ese espín. A longitud de onda larga, σ tiende al área del horizonte (s = 0), a un octavo de ella (s = ½, Unruh) o cae como ω² (s = 1) y ω⁴ (s = 2), como en los resultados de Page.</li>
+        <li><b>Rotación (Kerr).</b> Con giro a/M &gt; 0 se integran las geodésicas ecuatoriales de Kerr: <span class="f">r⁴(dr/dλ)² = R(r) = P² − Δ(μ²r² + (L − aE)²)</span>, con <span class="f">P = E(r² + a²) − aL</span> y <span class="f">Δ = r² − 2Mr + a²</span>, como <span class="f">r″ = Q′/2</span> con <span class="f">Q = R/r⁴</span>. El ángulo dibujado es el de Kerr «entrante», <span class="f">dφ̃ = dφ + a dr/Δ</span>, que no da infinitas vueltas al llegar al horizonte. Aparecen los dos horizontes <span class="f">r<sub>±</sub> = M ± √(M² − a²)</span>, la ergosfera (en el ecuador, hasta r = r<sub>s</sub>; dentro, nadie puede estar quieto) y órbitas distintas a favor y en contra del giro: los fotones pueden orbitar hasta r → M a favor y a 4M en contra, y la órbita estable más interna va de M a 9M (Bardeen, Press y Teukolsky 1972). La fuente de luz es el observador de momento angular nulo (ZAMO), que gira con el espacio; con a = 0 es el estático. En campo débil, el giro resta a la deflexión <span class="f">4aM/b²</span> a favor y la suma en contra, y al avance del periastro le resta <span class="f">8π(a/M)(M/p)<sup>3/2</sup></span> a favor (Lense-Thirring). Las ondas se calculan sin giro.</li>
         <li><b>Órbitas de partículas.</b> <span class="f">u″ + u = r<sub>s</sub>/(2h²) + (3/2) r<sub>s</sub> u²</span>. El término relativista hace precesar el periastro; en campo débil Δφ ≈ 3π r<sub>s</sub>/[a(1−e²)], los 43″ por siglo de Mercurio. Por debajo de la órbita circular estable más interna (3 r<sub>s</sub>) la partícula cae.</li>
       </ul>
     </details>
@@ -293,6 +323,11 @@ footer{max-width:1320px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
       <h3>Modo</h3>
       <div class="seg" id="l-mode"><button data-v="beam" aria-pressed="true">Haz paralelo</button><button data-v="point" aria-pressed="false">Fuente</button><button data-v="orbit" aria-pressed="false">Órbita</button><button data-v="wave" aria-pressed="false">Onda</button></div>
     </div>
+    <div class="group">
+      <h3>Rotación del agujero negro</h3>
+      <div class="ctl"><div class="row"><label for="l-as">Giro a/M (antihorario)</label><output id="l-as-v"></output></div><input type="range" id="l-as" min="0" max="0.998" step="0.001" value="0"></div>
+      <p class="small" style="margin:0">0 es Schwarzschild; 0,998 es el máximo que alcanzaría un agujero real alimentado por un disco (Thorne 1974).</p>
+    </div>
     <div class="group" data-for="beam">
       <h3>Haz de luz</h3>
       <div class="ctl"><div class="row"><label for="l-n">Número de rayos</label><output id="l-n-v"></output></div><input type="range" id="l-n" min="5" max="81" step="2" value="41"></div>
@@ -301,8 +336,8 @@ footer{max-width:1320px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
       <dl class="out" id="l-beam-out"></dl>
     </div>
     <div class="group" data-for="point" hidden>
-      <h3>Fuente estática</h3>
-      <div class="ctl"><div class="row"><label for="l-re">Radio de la fuente</label><output id="l-re-v"></output></div><input type="range" id="l-re" min="1.02" max="10" step="0.01" value="2.2"></div>
+      <h3>Fuente estática (con giro, la que gira con el espacio)</h3>
+      <div class="ctl"><div class="row"><label for="l-re">Radio de la fuente</label><output id="l-re-v"></output></div><input type="range" id="l-re" min="0.55" max="10" step="0.01" value="2.2"></div>
       <div class="ctl"><div class="row"><label for="l-np">Número de rayos</label><output id="l-np-v"></output></div><input type="range" id="l-np" min="12" max="180" step="1" value="72"></div>
       <dl class="out" id="l-point-out"></dl>
     </div>
@@ -318,6 +353,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
     </div>
     <div class="group" data-for="orbit" hidden>
       <h3>Órbita de una partícula</h3>
+      <div class="seg" id="l-pro"><button data-v="pro" aria-pressed="true">A favor del giro</button><button data-v="ret" aria-pressed="false">En contra</button></div>
       <div class="ctl"><div class="row"><label for="l-rp">Periastro</label><output id="l-rp-v"></output></div><input type="range" id="l-rp" min="2" max="40" step="0.1" value="8"></div>
       <div class="ctl"><div class="row"><label for="l-ra">Apoastro</label><output id="l-ra-v"></output></div><input type="range" id="l-ra" min="2" max="80" step="0.1" value="20"></div>
       <div class="ctl"><div class="row"><label for="l-spd">Velocidad de la animación</label><output id="l-spd-v"></output></div><input type="range" id="l-spd" min="0.2" max="8" step="0.1" value="2"></div>
@@ -333,12 +369,14 @@ footer{max-width:1320px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
 <!-- ============ AGUJERO NEGRO ============ -->
 <section class="mod" id="mod-agujero" hidden>
   <div class="col">
-    <div class="stage"><canvas id="cv-bh" aria-label="Vista trazada de un agujero negro con disco de acreción"></canvas><div class="hud" id="hud-bh"></div><div class="hint">Arrastra para mirar alrededor</div>
+    <div class="stage"><canvas id="cv-bh" aria-label="Vista trazada de un agujero negro con disco de acreción"></canvas><div class="hud" id="hud-bh"></div><canvas id="bh-map" width="320" height="320" hidden style="position:absolute;left:10px;bottom:10px;width:150px;height:150px;border:1px solid var(--line);border-radius:8px;background:rgba(8,11,19,.75);pointer-events:none"></canvas><div class="hint">Arrastra para mirar alrededor</div>
       <div class="note" id="bh-note" hidden></div></div>
+    <div class="group" id="bh-log" hidden style="margin-top:8px"><h3 style="margin-bottom:4px">Cuaderno de la caída</h3><div id="bh-log-list" class="small"></div></div>
     <details class="explain">
       <summary>Qué estás viendo</summary>
       <ul>
         <li>Cada píxel traza un rayo de luz hacia atrás en la métrica de Schwarzschild (r<sub>s</sub> = 1). Los rayos que caen dentro del horizonte dan la sombra: en un agujero real es la imagen congelada de la estrella que colapsó, tan enrojecida que es negra; los que rozan la esfera de fotones forman el anillo fino.</li>
+        <li><b>Rotación (Kerr).</b> Con giro a/M &gt; 0, los rayos se integran en coordenadas de Kerr-Schild, que no tienen problemas en el horizonte, con el hamiltoniano <span class="f">H = ½(η<sup>μν</sup>p<sub>μ</sub>p<sub>ν</sub> − f (l·p)²)</span> y su gradiente analítico. La sombra se desplaza y se aplana por el lado que se acerca: allí los fotones que giran a favor pueden orbitar mucho más cerca (con a → 1, hasta r → M). El disco gira a favor del agujero y llega hasta su órbita estable más interna (0,62 r<sub>s</sub> con a/M = 0,998), con la velocidad angular de Kepler en Kerr, <span class="f">Ω = √M/(r<sup>3/2</sup> + a√M)</span>; con la misma tasa de acreción, su borde interior es mucho más caliente y la eficiencia sube del 5,7 % a más del 30 %. Observadores: el estático solo existe fuera de la ergosfera; dentro se usa el que gira con el espacio (ZAMO), y el que cae lo hace desde el reposo (en r = 60 r<sub>s</sub>) sin momento angular, y su trayectoria se integra en tiempo propio en las mismas coordenadas, que siguen siendo regulares en los dos horizontes: entre ellos r es el tiempo; dentro del interior vuelve a ser espacio. Con energía positiva se cruza la rama «saliente» del horizonte interior; el destello de todo el futuro de nuestro universo pertenece a la otra rama (el horizonte de Cauchy, v → ∞). Los rayos que, hacia el pasado, no salen por el horizonte exterior vendrían de la estrella que colapsó (en la solución eterna, de otro universo): estas coordenadas no cubren esas regiones y se dibujan negros. La singularidad es un anillo; la trayectoria sin momento angular pasa por dentro de él hacia r &lt; 0, donde el simulador se detiene. Para ver el arrastre: el minimapa muestra la caída vista desde el eje, curvándose en el sentido del giro aunque no tenga momento angular (en gris, la misma caída sin giro), y el meridiano de referencia es una línea fija en el cielo lejano, la que estaba justo detrás del agujero al empezar: al ser arrastrado, se aparta del agujero.</li>
         <li><b>Disco de acreción</b> delgado, de 3 r<sub>s</sub> (órbita circular estable más interna) a 14 r<sub>s</sub>, con perfil <span class="f">T ∝ r<sup>−3/4</sup>(1 − √(r<sub>in</sub>/r))<sup>1/4</sup></span>. El factor <span class="f">g = √(1 − 3r<sub>s</sub>/2r)/(1 − Ωℓ)</span> junta Doppler, haz relativista y corrimiento gravitatorio; cada punto se dibuja como un cuerpo negro a g·T. El lado que se acerca es más brillante y azulado.</li>
         <li><b>Observador estático</b>: ve la luz lejana desplazada al azul por 1/√(1 − r<sub>s</sub>/r). <b>En caída libre</b> desde el reposo en el infinito: se mueve a β = √(r<sub>s</sub>/r) respecto al estático local; la aberración encoge la sombra y la luz de arriba le llega enrojecida (×1/2 en el horizonte).</li>
         <li><b>Qué ve el que cae.</b> De frente, la sombra y el anillo de luz, más pequeños que para un observador quieto, porque la aberración comprime lo que tiene delante. Hacia atrás, el universo exterior enrojecido: la luz le llega con frecuencia ×1/(1+β), la mitad al cruzar el horizonte. De lado, el borde de la sombra con el cielo muy deformado: azul hacia delante y rojo hacia atrás.</li>
@@ -356,13 +394,21 @@ footer{max-width:1320px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
       <div class="ctl"><div class="row"><label for="b-r" id="b-r-lab">Distancia al centro</label><output id="b-r-v"></output></div><input type="range" id="b-r" min="0" max="1000" step="1" value="946"></div>
       <div class="ctl"><div class="row"><label for="b-el">Altura sobre el disco</label><output id="b-el-v"></output></div><input type="range" id="b-el" min="0" max="85" step="0.5" value="8"></div>
       <div class="btns"><button class="btn primary" id="b-fall">Dejarse caer</button></div>
+      <div class="checks" id="b-drag-opts"><label><input type="checkbox" id="b-map" checked> Minimapa de la caída visto desde el eje de giro</label><label><input type="checkbox" id="b-mer" checked> Meridiano de referencia en el cielo (el que estaba detrás del agujero al empezar)</label></div>
+      <div class="checks" id="b-pmark-opt"><label><input type="checkbox" id="b-pmark" checked> Marcar la sonda con un tinte tenue aunque su luz ya no se vea</label></div>
+      <div class="checks"><label><input type="checkbox" id="b-pop"> Explicaciones emergentes: la caída se detiene en cada aviso y sigue al cerrarlo</label></div>
       <div class="btns"><button class="btn" data-blook="0">Mirar al agujero</button><button class="btn" data-blook="90">Al lado</button><button class="btn" data-blook="180">Atrás</button></div>
+    </div>
+    <div class="group">
+      <h3>Rotación (Kerr)</h3>
+      <div class="ctl"><div class="row"><label for="b-as">Giro a/M</label><output id="b-as-v"></output></div><input type="range" id="b-as" min="0" max="0.998" step="0.001" value="0"></div>
+      <p class="small" style="margin:0">0 es Schwarzschild. Con giro, el disco gira a favor del agujero y llega hasta su órbita estable más interna; dentro de la ergosfera el observador «estático» pasa a girar con el espacio. «El que cae» atraviesa los dos horizontes. La sonda del observador externo, de momento, solo sin giro.</p>
     </div>
     <div class="group">
       <h3>Escena</h3>
       <div class="checks">
         <label><input type="checkbox" id="b-disk" checked> Disco de acreción</label>
-        <label><input type="checkbox" id="b-spin" checked> Disco girando (pide más a la gráfica)</label>
+        <label id="b-spin-l"><input type="checkbox" id="b-spin" checked> Disco girando (pide más a la gráfica)</label>
         <label><input type="checkbox" id="b-shift" checked> Desplazamientos Doppler y gravitatorio</label>
         <label><input type="checkbox" id="b-k"> Exagerar el color (falso color: matiz según g³ y más saturado; brillo real)</label>
         <label><input type="checkbox" id="b-grid"> Cuadrícula celeste en lugar de estrellas</label>
@@ -380,6 +426,96 @@ footer{max-width:1320px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
         <option value="6.5e9">M87* · 6500 millones</option>
       </select></div>
       <dl class="out" id="b-out"></dl>
+    </div>
+  </aside>
+</section>
+
+<!-- ============ ONDAS GRAVITACIONALES ============ -->
+<section class="mod" id="mod-ondas" hidden>
+  <div class="col">
+    <div class="gwrow">
+    <div class="stage"><canvas id="cv-gw" aria-label="Animación de la fusión de dos agujeros negros"></canvas><div class="hud" id="hud-gw"></div>
+      <div class="note" id="gw-note" hidden></div></div>
+    <div class="gwside">
+    <div class="card" id="gw-charts">
+      <div class="gwcharts">
+        <div><h4 id="gw-h-title">Onda en la dirección de la cámara</h4><div class="chartwrap"><canvas id="gw-h" aria-label="Forma de onda h+ vista desde la cámara"></canvas></div></div>
+        <div><h4 id="gw-f-title">Frecuencia de la onda</h4><div class="chartwrap"><canvas id="gw-f" aria-label="Frecuencia de la onda frente al tiempo"></canvas></div></div>
+      </div>
+      <p class="small" style="margin:6px 0 0">Horizontal: tiempo real respecto al máximo de la señal, en milisegundos. En gris, la señal entera; en color, lo que ya ha pasado.</p>
+    </div>
+    <div class="card" id="gw-mesh-card" hidden>
+      <h4>Malla del espacio: pozos y ondas (ilustrativo)</h4>
+      <div class="meshwrap"><canvas id="gw-mesh" aria-label="Malla del espacio deformada por los agujeros negros y las ondas"></canvas></div>
+      <p class="small" style="margin:6px 0 0">Arrastra para girarla.</p>
+    </div>
+    </div>
+    </div>
+    <details class="explain">
+      <summary>Qué estás viendo</summary>
+      <ul>
+        <li><b>La fusión.</b> Los dos agujeros negros giran con la separación y la fase de la forma de onda del modelo, vistos con la inclinación elegida (0° desde arriba del plano de la órbita, 90° de canto). Los aros naranjas marcan el horizonte, con el radio de Kerr real, <span class="f">r<sub>+</sub> = (G m/c²)(1 + √(1 − χ²))</span>. La cámara se acerca a medida que se cierra la órbita. Se ven las 10 últimas órbitas antes del máximo de la señal.</li>
+        <li><b>Transición gradual.</b> Desde unos milisegundos antes del máximo hasta 3 tiempos de amortiguamiento después: los horizontes se acercan al centro y crecen hacia el tamaño final, se forma un horizonte común (dibujado como la envolvente de los dos), y el agujero negro final aparece y vibra con su modo cuasinormal, cuya deformación sigue la amplitud de la onda. La cámara, las sombras y la lente cambian de forma continua.</li>
+        <li><b>Cámara lenta variable.</b> Cada órbita dura lo mismo en la animación (0,8 s) y la fusión va hasta tres veces más despacio, así que el tiempo real se ralentiza unas pocas veces al principio y varios cientos en la fusión; el factor se ve en pantalla.</li>
+        <li><b>Sonido.</b> Es la propia onda, con su evolución real de frecuencia, estirada igual que la imagen y subida dos octavas para que se oiga: la onda real va de unas decenas a unos cientos de hercios.</li>
+        <li><b>Efecto lente.</b> El cielo de fondo visto a través de los agujeros negros con la ecuación de la lente fina para varias lentes puntuales, <span class="f">b = x − Σ R<sub>E,i</sub>² (x − x<sub>i</sub>)/|x − x<sub>i</sub>|²</span>, con <span class="f">R<sub>E</sub>² = 4 (G m/c²) D</span>: imágenes dobles, arcos, anillos de Einstein y la sombra de cada agujero negro (radio aparente <span class="f">3√3 G m/c² ≈ 2,6 r<sub>s</sub></span>). La cámara se sitúa a la distancia D que hace visible el anillo de Einstein.</li>
+        <li><b>Rayos de luz.</b> Un haz paralelo en el plano de la órbita. Cada rayo se integra como una partícula newtoniana con la fuerza <span class="f">−3 m h²/r⁴</span> (h = |r × v|), que reproduce exactamente las geodésicas de Schwarzschild: desviación, esfera de fotones y captura (puntos naranjas). Con dos agujeros negros se suman las fuerzas, lo que es una aproximación cerca de los horizontes.</li>
+        <li><b>Gráficas.</b> La forma de onda h<sub>+</sub> en la dirección de la cámara, cuya amplitud cambia con <span class="f">(1 + cos² i)/2</span>, y la frecuencia de la onda, que tiende a la del modo cuasinormal del agujero negro final.</li>
+        <li><b>Malla del espacio.</b> Suma las superficies de Flamm de los dos agujeros negros, <span class="f">z = 2√(r<sub>s</sub>(r − r<sub>s</sub>))</span> (es una ilustración: la suma no es una solución de las ecuaciones de Einstein), con el rizado de las ondas en tiempo retardado y una amplitud exagerada unas 10²⁰ veces. Cuando se ve, la animación se alarga hasta que las ondas salen de ella y queda en reposo.</li>
+        <li><b>Vista.</b> No se ofrece el azimut: con órbita circular y espines alineados el sistema tiene simetría axial, y girar alrededor del eje solo equivaldría a desplazar la fase orbital. «Cámara que gira sola» lleva la inclinación hasta 75° a lo largo de la animación; al mover la inclinación a mano se detiene.</li>
+        <li><b>Modelo.</b> Solo el armónico dominante (2,2), con espines alineados resumidos en χ<sub>eff</sub> (el mismo espín para los dos agujeros negros, limitado a ±0,99). Aproximación: TaylorT4 hasta 3,5PN sin espín, más el término espín-órbita de 1,5PN, hasta x = 0,20. Fusión y oscilación final: modelo «Backwards One Body» (McWilliams 2019), empalmado igualando la frecuencia y su derivada, con el ritmo de la frecuencia (0,6 γ) calibrado con IMRPhenomD; amplitud del máximo de la relatividad numérica para masas parecidas. Agujero negro final: masa del catálogo (o la de Barausse, Morozova y Rezzolla 2012), espín de Rezzolla et al. 2008 y modo cuasinormal (2,2,0) de Berti, Cardoso y Will 2006. Sin espín coincide con IMRPhenomD en un 93–98 %; con |χ<sub>eff</sub>| ≳ 0,2 la fase pierde precisión, y no incluye modos superiores ni precesión. Con estrellas de neutrones no hay mareas ni objeto final realista.</li>
+        <li><b>Datos.</b> Masas (en el sistema de la fuente), χ<sub>eff</sub>, distancia, redshift y masa final de los seis eventos: medianas del catálogo acumulado GWTC de GWOSC (LIGO, Virgo y KAGRA). Con parámetros propios, el redshift sale de la distancia en un universo ΛCDM plano (H₀ = 67,7 km/s/Mpc, Ω<sub>m</sub> = 0,31).</li>
+      </ul>
+    </details>
+  </div>
+  <aside class="panel" aria-label="Controles de la fusión">
+    <div class="group">
+      <h3>Sistema</h3>
+      <div class="seg" id="gw-modo"><button data-v="evento" aria-pressed="true">Evento del catálogo</button><button data-v="propio" aria-pressed="false">Parámetros propios</button></div>
+      <div class="ctl" id="gw-ev-box"><label for="gw-ev">Evento</label><select id="gw-ev">
+        <option value="GW150914" selected>GW150914 · primera detección (2015)</option>
+        <option value="GW170814">GW170814 · primera con tres detectores (LIGO y Virgo)</option>
+        <option value="GW190521">GW190521 · agujero negro final de ~140 M☉</option>
+        <option value="GW250114_082203">GW250114 · la señal más limpia hasta la fecha (SNR ~ 78)</option>
+        <option value="GW231123_135430">GW231123 · la fusión más masiva (~225 M☉)</option>
+        <option value="GW170817">GW170817 · dos estrellas de neutrones con kilonova</option>
+      </select></div>
+      <div id="gw-custom" hidden>
+        <div class="ctl"><div class="row"><label for="gw-m1">Masa mayor</label><output id="gw-m1-v"></output></div><input type="range" id="gw-m1" min="0" max="2.699" step="0.001" value="1.556"></div>
+        <div class="ctl"><div class="row"><label for="gw-m2">Masa menor</label><output id="gw-m2-v"></output></div><input type="range" id="gw-m2" min="0" max="2.699" step="0.001" value="1.462"></div>
+        <div class="ctl"><div class="row"><label for="gw-chi">Espín efectivo χ_eff</label><output id="gw-chi-v"></output></div><input type="range" id="gw-chi" min="-0.99" max="0.99" step="0.01" value="0"></div>
+        <div class="ctl"><div class="row"><label for="gw-dist">Distancia</label><output id="gw-dist-v"></output></div><input type="range" id="gw-dist" min="1" max="4.301" step="0.001" value="2.613"></div>
+        <p class="small" style="margin:0">Masas en el sistema de la fuente. Con |χ_eff| por encima de 0,2 el modelo pierde precisión en la fase.</p>
+      </div>
+      <p class="small" id="gw-sys-note" style="margin:0" hidden></p>
+    </div>
+    <div class="group">
+      <h3>Reproducción</h3>
+      <div class="btns"><button class="btn primary" id="gw-play">Reproducir</button><button class="btn" id="gw-restart">Volver a empezar</button></div>
+      <div class="ctl"><div class="row"><label for="gw-time">Momento de la animación</label><output id="gw-time-v"></output></div><input type="range" id="gw-time" min="0" max="1000" step="1" value="0"></div>
+      <div class="checks"><label><input type="checkbox" id="gw-snd" checked> Sonido de la onda (dos octavas más agudo)</label></div>
+    </div>
+    <div class="group">
+      <h3>Vista</h3>
+      <div class="ctl"><div class="row"><label for="gw-inc">Inclinación</label><output id="gw-inc-v"></output></div><input type="range" id="gw-inc" min="0" max="90" step="1" value="0"></div>
+      <p class="small" style="margin:0">Ángulo entre el eje de la órbita y la visual: 0° desde arriba (amplitud máxima de la onda), 90° de canto.</p>
+      <div class="checks"><label><input type="checkbox" id="gw-giro"> Cámara que gira sola durante la animación (hasta 75°)</label></div>
+      <div class="btns"><button class="btn" id="gw-vista">Vista inicial</button></div>
+    </div>
+    <div class="group">
+      <h3>Efectos</h3>
+      <div class="checks">
+        <label><input type="checkbox" id="gw-lente"> Efecto lente: el fondo de estrellas deformado por los agujeros negros</label>
+        <label><input type="checkbox" id="gw-rayos"> Rayos de luz: un haz que atraviesa el sistema y se desvía (o es capturado)</label>
+      </div>
+    </div>
+    <div class="group">
+      <h3>Junto a la animación</h3>
+      <div class="seg" id="gw-pan"><button data-v="graficas" aria-pressed="true">Gráficas</button><button data-v="malla" aria-pressed="false">Malla 3D</button><button data-v="ambas" aria-pressed="false">Las dos</button></div>
+    </div>
+    <div class="group">
+      <h3>Valores</h3>
+      <dl class="out" id="gw-out"></dl>
     </div>
   </aside>
 </section>
@@ -1463,7 +1599,7 @@ const Viaje = (() => {
    ===================================================================== */
 const Objetos = (() => {
   const cv = $('#cv-obj'), ctx = cv.getContext('2d');
-  const S = {beta:0.9, p:0.35, play:false, shape:'cubo', vis:true, meas:true, gal:false, dopp:true, map:true, dirty:true};
+  const S = {beta:0.9, p:0.35, play:false, shape:'cubo', vis:true, meas:true, gal:false, dopp:true, map:true, dirty:true, axis:'none', wrot:0.6, roll:false};
   const SUB = 28, Y0 = -0.75;
 
   function box(cx, sx, sy, sz){
@@ -1482,6 +1618,13 @@ const Objetos = (() => {
       for (let lo = 0; lo < 180; lo += 22.5){ const p = lo*Math.PI/180, o = []; for (let i = 0; i <= 64; i++){ const q = 2*Math.PI*i/64; o.push([r*Math.cos(q)*Math.cos(p), r*Math.sin(q), r*Math.cos(q)*Math.sin(p)]); } L.push(o); }
       return {lines:L, faces:[], d:2.2};
     }
+    if (shape === 'rueda'){   // radio 0,75: rueda sobre el suelo de la escena
+      const L = [], R = 0.75, h = 0.13, ring = (r, n) => { const o = []; for (let i = 0; i <= n; i++){ const q = 2*Math.PI*i/n; o.push([r*Math.cos(q), r*Math.sin(q), 0]); } return o; };
+      L.push(ring(R, 96), ring(0.92*R, 96), ring(h, 24));
+      for (let i = 0; i < 8; i++){ const q = 2*Math.PI*i/8; L.push(sub([h*Math.cos(q), h*Math.sin(q), 0], [0.92*R*Math.cos(q), 0.92*R*Math.sin(q), 0])); }
+      const face = ring(R, 96).slice(0, -1);
+      return {lines:L, faces:[face], d:2.6};
+    }
     // regla: plano x-y con marcas
     const L = [];
     for (let i = -8; i <= 8; i++){ const x = i*0.25, h = i % 4 === 0 ? 0.5 : i % 2 === 0 ? 0.32 : 0.2; L.push(sub([x,-0.5,0],[x,-0.5+h,0])); }
@@ -1490,6 +1633,12 @@ const Objetos = (() => {
     return {lines:L, faces:[face], d:3.2};
   }
   let G = geom(S.shape);
+  function rMax(){ let m = 0; for (const L of G.lines) for (const p of L) m = Math.max(m, S.axis === 'z' ? Math.hypot(p[0], p[1]) : Math.hypot(p[0], p[2])); return m || 1; }
+  function omega(){   // velocidad angular en el sistema del centro (unidades c/L); positiva: antihoraria vista por la cámara (eje z) o desde arriba (eje y)
+    if (S.axis === 'none') return 0;
+    if (S.roll && S.axis === 'z' && S.shape === 'rueda') return -S.beta/0.75;   // rodar: el punto de abajo, quieto
+    return S.wrot/rMax();
+  }
 
   function render(){
     fitCanvas(cv);
@@ -1504,9 +1653,40 @@ const Objetos = (() => {
       return [X0 + b*u, p[1]+Y0, p[2]+d, u];
     };
     const tc = ret([0,0,0])[3];
-    const meas = (p, tt) => [p[0]/g + b*tt, p[1]+Y0, p[2]+d];
-    const gal = (p, tt) => [p[0] + b*tt, p[1]+Y0, p[2]+d];
-    const Dop = P => 1/(g*(1 + b*P[0]/Math.hypot(P[0],P[1],P[2])));
+    let meas = (p, tt) => [p[0]/g + b*tt, p[1]+Y0, p[2]+d];
+    let gal = (p, tt) => [p[0] + b*tt, p[1]+Y0, p[2]+d];
+    let Dop = P => 1/(g*(1 + b*P[0]/Math.hypot(P[0],P[1],P[2])));
+    let retF = ret;
+    const Om = omega();
+    if (Om){
+      // giro con Ω en el sistema del centro (t′): q(t′) = Rot(Ω t′) p; a la cámara con la transformación de Lorentz
+      const ax = S.axis;
+      const rot = (p, th) => { const c = Math.cos(th), s = Math.sin(th); return ax === 'z' ? [c*p[0] - s*p[1], s*p[0] + c*p[1], p[2]] : [c*p[0] + s*p[2], p[1], -s*p[0] + c*p[2]]; };
+      const vel = q => ax === 'z' ? [-Om*q[1], Om*q[0], 0] : [Om*q[2], 0, -Om*q[0]];   // dq/dt′
+      const ev = (p, tp) => { const q = rot(p, Om*tp); return {q, t: g*(tp + b*q[0]), X: [g*(q[0] + b*tp), q[1] + Y0, q[2] + d]}; };
+      retF = p => {   // c(t − t_e) = |X(t_e)|: F crece con t′ (línea de universo temporal); horquilla + Newton protegido
+        const F = tp => { const e = ev(p, tp); return e.t + Math.hypot(...e.X) - t; };
+        let tp = g*(ret(p)[3] - b*ret(p)[0]), lo = tp - 0.5, hi = tp + 0.5, flo = F(lo), fhi = F(hi);
+        for (let k = 0; flo > 0 && k < 60; k++){ hi = lo; fhi = flo; lo -= 2**k; flo = F(lo); }
+        for (let k = 0; fhi < 0 && k < 60; k++){ lo = hi; flo = fhi; hi += 2**k; fhi = F(hi); }
+        tp = Math.min(hi, Math.max(lo, tp));
+        for (let it = 0; it < 60; it++){
+          const F0 = F(tp); if (Math.abs(F0) < 1e-11) break;
+          if (F0 < 0) lo = tp; else hi = tp;
+          const dF = (F(tp + 1e-6) - F0)/1e-6; let nt = tp - F0/dF;
+          if (!(nt > lo && nt < hi)) nt = 0.5*(lo + hi);   // si Newton se sale de la horquilla, bisección
+          if (Math.abs(nt - tp) < 1e-12 || hi - lo < 1e-12){ tp = nt; break; }
+          tp = nt;
+        }
+        const e = ev(p, tp), v = vel(e.q), den = 1 + b*v[0];
+        const u = [(v[0] + b)/den, v[1]/(g*den), v[2]/(g*den)], gu = 1/Math.sqrt(Math.max(1 - (u[0]*u[0] + u[1]*u[1] + u[2]*u[2]), 1e-12));
+        const n = Math.hypot(...e.X), D = 1/(gu*(1 + (u[0]*e.X[0] + u[1]*e.X[1] + u[2]*e.X[2])/n));
+        return [...e.X, e.t, D];
+      };
+      meas = (p, tt) => { let tp = tt/g; for (let it = 0; it < 60; it++) tp = tt/g - b*rot(p, Om*tp)[0]; return ev(p, tp).X; };   // simultáneo para la cámara
+      gal = (p, tt) => { const q = rot(p, Om*tt); return [q[0] + b*tt, q[1] + Y0, q[2] + d]; };
+      Dop = P => P[4];
+    }
     const col = (D, a) => { if (!S.dopp) return `rgba(222,230,243,${a})`; const c = hueOf(5800*D); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
 
     ctx.fillStyle = '#05070d'; ctx.fillRect(0,0,W,H);
@@ -1526,11 +1706,11 @@ const Objetos = (() => {
 
     if (S.vis){
       // caras translúcidas, de lejos a cerca
-      const faces = G.faces.map(F => { const P = F.map(ret); const m = P.reduce((s,q) => s + Math.hypot(q[0],q[1],q[2]), 0)/P.length; const Dm = P.reduce((s,q) => s + Dop(q), 0)/P.length; return {P, m, Dm}; }).sort((a,c) => c.m - a.m);
+      const faces = G.faces.map(F => { const P = F.map(retF); const m = P.reduce((s,q) => s + Math.hypot(q[0],q[1],q[2]), 0)/P.length; const Dm = P.reduce((s,q) => s + Dop(q), 0)/P.length; return {P, m, Dm}; }).sort((a,c) => c.m - a.m);
       for (const fc of faces){ ctx.beginPath(); fc.P.forEach((q,i) => { const s = proj(q); i ? ctx.lineTo(s[0],s[1]) : ctx.moveTo(s[0],s[1]); }); ctx.closePath(); ctx.fillStyle = col(fc.Dm, 0.2); ctx.fill(); }
       ctx.lineWidth = 1.8*k; ctx.lineCap = 'round';
       for (const L of G.lines){
-        const P = L.map(ret), Sx = P.map(proj);
+        const P = L.map(retF), Sx = P.map(proj);
         for (let i = 0; i < P.length-1; i++){
           ctx.strokeStyle = col(Dop(P[i]), 0.95);
           ctx.beginPath(); ctx.moveTo(Sx[i][0],Sx[i][1]); ctx.lineTo(Sx[i+1][0],Sx[i+1][1]); ctx.stroke();
@@ -1549,10 +1729,10 @@ const Objetos = (() => {
       ctx.strokeStyle = 'rgba(140,149,170,.35)'; ctx.setLineDash([3*k,3*k]); ctx.beginPath(); let a = M(-8,d), c = M(8,d); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); ctx.setLineDash([]);
       const top = (fn, style) => { ctx.strokeStyle = style; ctx.lineWidth = 1.3*k; for (const L of G.lines){ ctx.beginPath(); L.forEach((p,i) => { const q = fn(p); const s = M(q[0], q[2]); i ? ctx.lineTo(s[0],s[1]) : ctx.moveTo(s[0],s[1]); }); ctx.stroke(); } };
       top(p => meas(p, t), 'rgba(124,196,255,.9)');
-      top(ret, 'rgba(240,163,94,.95)');
+      top(retF, 'rgba(240,163,94,.95)');
       // rayos de luz desde los extremos de la imagen
       let lo = null, hi = null;
-      for (const L of G.lines) for (const p of L){ const q = ret(p); if (!lo || q[0] < lo[0]) lo = q; if (!hi || q[0] > hi[0]) hi = q; }
+      for (const L of G.lines) for (const p of L){ const q = retF(p); if (!lo || q[0] < lo[0]) lo = q; if (!hi || q[0] > hi[0]) hi = q; }
       ctx.strokeStyle = 'rgba(240,163,94,.45)'; ctx.setLineDash([2*k,3*k]);
       for (const q of [lo,hi]){ const s = M(q[0],q[2]), o = M(0,0); ctx.beginPath(); ctx.moveTo(s[0],s[1]); ctx.lineTo(o[0],o[1]); ctx.stroke(); }
       ctx.setLineDash([]);
@@ -1572,7 +1752,11 @@ const Objetos = (() => {
       ['Retraso de la luz del centro', fx(t - tc,2)+' L/c'],
       ['Doppler acercándose', '×'+sci(Math.sqrt((1+b)/(1-b)))],
       ['Doppler alejándose', '×'+sci(Math.sqrt((1-b)/(1+b)))],
-    ].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+    ].concat(Om ? [
+      ['Borde, en el sistema del objeto', 'β = ' + fx(Math.abs(Om)*rMax(), 3)],
+      ...(S.axis === 'z' ? [['Punto más alto, para la cámara', 'β = ' + fx(Math.abs((b - Om*rMax())/(1 - b*Om*rMax())), 3)], ['Punto más bajo, para la cámara', 'β = ' + fx(Math.abs((b + Om*rMax())/(1 + b*Om*rMax())), 3)]] : []),
+      ['Vueltas por unidad de tiempo L/c (su sistema)', fx(Math.abs(Om)/(2*Math.PI), 3)],
+    ] : []).map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
   }
 
   // intervalo de tiempo en el que la imagen vista está en pantalla (el retraso de la luz lo desplaza)
@@ -1594,13 +1778,16 @@ const Objetos = (() => {
   }
   const tR = range('o-time', v => { S.p = v; S.dirty = true; }, v => fx(v,2));
   range('o-beta', v => { S.beta = v; visWindow(); S.dirty = true; }, v => fx(v,3));
-  seg('o-shape', v => { S.shape = v; G = geom(v); visWindow(); S.dirty = true; });
+  seg('o-shape', v => { S.shape = v; G = geom(v); if (v !== 'rueda' && S.roll){ S.roll = false; $('#o-roll').checked = false; } visWindow(); S.dirty = true; });
   visWindow();
   check('o-vis', v => { S.vis = v; S.dirty = true; });
   check('o-meas', v => { S.meas = v; S.dirty = true; });
   check('o-gal', v => { S.gal = v; S.dirty = true; });
   check('o-dopp', v => { S.dopp = v; S.dirty = true; });
   check('o-map', v => { S.map = v; S.dirty = true; });
+  seg('o-axis', v => { S.axis = v; if (v !== 'z' && S.roll){ S.roll = false; $('#o-roll').checked = false; } S.dirty = true; });
+  range('o-wrot', v => { S.wrot = v; S.dirty = true; }, v => fx(v, 2));
+  check('o-roll', v => { S.roll = v; if (v){ S.axis = 'z'; $$('#o-axis button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === 'z' ? 'true' : 'false')); if (S.shape !== 'rueda'){ S.shape = 'rueda'; G = geom('rueda'); $$('#o-shape button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === 'rueda' ? 'true' : 'false')); visWindow(); } } S.dirty = true; });
   $('#o-play').addEventListener('click', () => { S.play = !S.play; $('#o-play').textContent = S.play ? 'Pausar' : 'Reproducir'; });
   return {
     frame(dt){
@@ -1616,89 +1803,152 @@ const Objetos = (() => {
    ===================================================================== */
 const Luz = (() => {
   const cv = $('#cv-luz'), ctx = cv.getContext('2d');
-  const S = {mode:'beam', n:41, bmax:7, b:2.7, re:2.2, np:72, rp:8, ra:20, spd:2, zoom:11, dirty:true, paths:null, orbit:null, lam:Math.pow(10,0.3), wview:'int', wf:null, wbusy:false, phase:0, sigs:{}, spin:1};
+  const S = {mode:'beam', n:41, bmax:7, b:2.7, re:2.2, np:72, rp:8, ra:20, spd:2, zoom:11, dirty:true, paths:null, orbit:null, lam:Math.pow(10,0.3), wview:'int', wf:null, wbusy:false, phase:0, sigs:{}, spin:1, as:0, pro:true};
   const BC = 3*Math.sqrt(3)/2;
-
-  // Integra una geodésica nula: fuerza ficticia −1.5 h² r̂ / r⁴ (r_s = 1)
-  function trace(x, y, vx, vy, rMax, stepK, record, maxSteps = 30000){
-    const h2 = (x*vy - y*vx)**2;
-    const acc = (x,y) => { const r2 = x*x+y*y, r = Math.sqrt(r2), k = -1.5*h2/(r2*r2*r); return [k*x, k*y]; };
-    const pts = record ? [x,y] : null; let turn = 0, status = 'trap';
-    for (let i = 0; i < maxSteps; i++){
-      const r = Math.hypot(x,y), dt = stepK*r/Math.hypot(vx,vy);
-      const a1 = acc(x,y);
-      const x2 = x+.5*dt*vx, y2 = y+.5*dt*vy, vx2 = vx+.5*dt*a1[0], vy2 = vy+.5*dt*a1[1], a2 = acc(x2,y2);
-      const x3 = x+.5*dt*vx2, y3 = y+.5*dt*vy2, vx3 = vx+.5*dt*a2[0], vy3 = vy+.5*dt*a2[1], a3 = acc(x3,y3);
-      const x4 = x+dt*vx3, y4 = y+dt*vy3, vx4 = vx+dt*a3[0], vy4 = vy+dt*a3[1], a4 = acc(x4,y4);
-      const nx = x + dt/6*(vx+2*vx2+2*vx3+vx4), ny = y + dt/6*(vy+2*vy2+2*vy3+vy4);
-      const nvx = vx + dt/6*(a1[0]+2*a2[0]+2*a3[0]+a4[0]), nvy = vy + dt/6*(a1[1]+2*a2[1]+2*a3[1]+a4[1]);
-      turn += Math.atan2(vx*nvy - vy*nvx, vx*nvx + vy*nvy);
-      x = nx; y = ny; vx = nvx; vy = nvy;
-      if (record && (i % 2 === 0 || Math.hypot(x,y) < 3)) pts.push(x,y);
-      const rn = Math.hypot(x,y);
-      if (rn < 1){ status = 'cap'; if (record) pts.push(x,y); break; }
-      if (rn > rMax && x*vx + y*vy > 0){ status = 'esc'; if (record) pts.push(x,y); break; }
-    }
-    return {pts, status, turn};
+  // ---------- Kerr en el plano ecuatorial (r_s = 1, M = 1/2; a = a*·M) ----------
+  // Geodésicas con las constantes E y L: r⁴ (dr/dλ)² = R(r), R = P² − Δ (μ² r² + (L − aE)²), P = E(r² + a²) − aL.
+  // Se integra r″ = Q′/2 con Q = R/r⁴ (sin problemas en los puntos de retorno) y el ángulo de Kerr «entrante»
+  // φ̃ (dφ̃ = dφ + a dr/Δ), que no da vueltas infinitas al acercarse al horizonte; con a = 0 es el φ de Schwarzschild.
+  const KM = 0.5;
+  const kerr = {a:0};
+  const KD = r => r*r - r + kerr.a*kerr.a;
+  const rPlus = () => KM + Math.sqrt(Math.max(KM*KM - kerr.a*kerr.a, 0));
+  const rMinus = () => KM - Math.sqrt(Math.max(KM*KM - kerr.a*kerr.a, 0));
+  function kR(r, E, L, mu2){ const a = kerr.a, P = E*(r*r + a*a) - a*L, X = L - a*E; return P*P - KD(r)*(mu2*r*r + X*X); }
+  function kRp(r, E, L, mu2){ const a = kerr.a, P = E*(r*r + a*a) - a*L, X = L - a*E; return 4*E*r*P - (2*r - 1)*(mu2*r*r + X*X) - 2*mu2*r*KD(r); }
+  const kQ = (r, E, L, mu2) => kR(r, E, L, mu2)/(r*r*r*r);
+  const kQp = (r, E, L, mu2) => kRp(r, E, L, mu2)/(r*r*r*r) - 4*kR(r, E, L, mu2)/(r*r*r*r*r);
+  function kPhid(r, rd, E, L){ const a = kerr.a, P = E*(r*r + a*a) - a*L, D = KD(r); return (-(a*E - L) + a*(P + r*r*rd)/D)/(r*r); }   // dφ̃/dλ
+  // órbita circular de fotones y ISCO (Bardeen, Press y Teukolsky 1972), en r_s; pro = a favor del giro
+  function rPhoton(pro){ const s = kerr.a/KM; return 2*KM*(1 + Math.cos(2/3*Math.acos(pro ? -s : s))); }
+  function rIsco(pro){
+    const s = kerr.a/KM, Z1 = 1 + Math.cbrt(1 - s*s)*(Math.cbrt(1 + s) + Math.cbrt(1 - s)), Z2 = Math.sqrt(3*s*s + Z1*Z1);
+    return KM*(3 + Z2 - (pro ? 1 : -1)*Math.sqrt((3 - Z1)*(3 + Z1 + 2*Z2)));
   }
+  // parámetro de impacto crítico |L/E| de la órbita circular de fotones
+  function bCrit(pro){
+    const r = rPhoton(pro), a = kerr.a;
+    if (a < 1e-6) return 3*Math.sqrt(3)/2;
+    return Math.abs((KM*(r*r - a*a) - r*KD(r))/(a*(r - KM)));
+  }
+  // integra una geodésica desde (r, φ̃) con dr/dλ = rd; devuelve puntos (x, y), estado y giro de la dirección
+  function traceK(r, ph, rd, E, L, mu2, rMax, stepK, record, maxSteps = 40000){
+    const rp = rPlus(), pts = record ? [r*Math.cos(ph), r*Math.sin(ph)] : null;
+    let status = 'trap', turn = 0, vx0 = NaN, vy0 = NaN;
+    const f = (r, rd) => [rd, 0.5*kQp(r, E, L, mu2), kPhid(r, rd, E, L)];
+    for (let i = 0; i < maxSteps; i++){
+      const h = stepK*Math.min(r, 3*(r - rp) + 0.02);
+      const k1 = f(r, rd), k2 = f(r + .5*h*k1[0], rd + .5*h*k1[1]), k3 = f(r + .5*h*k2[0], rd + .5*h*k2[1]), k4 = f(r + h*k3[0], rd + h*k3[1]);
+      const nr = r + h/6*(k1[0] + 2*k2[0] + 2*k3[0] + k4[0]), nrd = rd + h/6*(k1[1] + 2*k2[1] + 2*k3[1] + k4[1]), nph = ph + h/6*(k1[2] + 2*k2[2] + 2*k3[2] + k4[2]);
+      // dirección de avance en el plano dibujado (para medir la deflexión)
+      const vx = nrd*Math.cos(nph) - nr*k4[2]*Math.sin(nph), vy = nrd*Math.sin(nph) + nr*k4[2]*Math.cos(nph);
+      if (vx0 === vx0) turn += Math.atan2(vx0*vy - vy0*vx, vx0*vx + vy0*vy);
+      vx0 = vx; vy0 = vy;
+      r = nr; rd = nrd; ph = nph;
+      if (record && (i % 2 === 0 || r < 3)) pts.push(r*Math.cos(ph), r*Math.sin(ph));
+      if (r < rp*(1 + 2e-3) + 1e-3){ status = 'cap'; break; }
+      if (r > rMax && rd > 0){ status = 'esc'; if (record) pts.push(r*Math.cos(ph), r*Math.sin(ph)); break; }
+    }
+    return {pts, status, turn, r, rd, ph};
+  }
+  // fotón que llega desde x = −∞ con parámetro de impacto b (y = b), lanzado desde x0 < 0
+  function launchBeam(x0, b, rMax, stepK, record, maxSteps){
+    const r = Math.hypot(x0, b), ph = Math.atan2(b, x0), L = -b;
+    const rd = -Math.sqrt(Math.max(kQ(r, 1, L, 0), 0));
+    return traceK(r, ph, rd, 1, L, 0, rMax, stepK, record, maxSteps);
+  }
+  // marco del observador de momento angular nulo (ZAMO) en el ecuador: con a = 0 es el observador estático
+  function zamo(r){
+    const a = kerr.a, D = KD(r), A = (r*r + a*a)**2 - a*a*D;
+    return {alpha: Math.sqrt(D*r*r/A), omega: a*r/A, sgp: Math.sqrt(A)/r, sD: Math.sqrt(D)};
+  }
+  // fotón emitido por un ZAMO en r con ángulo ψ desde la vertical hacia fuera (ψ > 0: hacia +φ, a favor del giro)
+  function launchZamo(r, psi, rMax, stepK, record){
+    const z = zamo(r), L = z.sgp*Math.sin(psi), E = z.alpha + z.omega*L;
+    const rd = z.sD/r*Math.cos(psi);
+    return {E, ...traceK(r, 0, rd, E, L, 0, rMax, stepK, record)};
+  }
+  // órbita ligada de periastro rp y apoastro ra: E y L por Newton a partir de los valores de Schwarzschild
+  function orbitEL(rp, ra, pro){
+    const circ = ra - rp < 1e-3;
+    const up = 1/rp, ua = 1/ra, h2 = 1/((up + ua) - (up*up + up*ua + ua*ua));
+    if (!(h2 > 0)) return null;
+    let L = (pro ? 1 : -1)*Math.sqrt(h2), E = Math.sqrt((1 - up)*(1 + h2*up*up));
+    const F = (E, L) => [kR(rp, E, L, 1), circ ? kRp(rp, E, L, 1) : kR(ra, E, L, 1)];
+    for (let it = 0; it < 60; it++){
+      const f0 = F(E, L), e = 1e-7, fE = F(E + e, L), fL = F(E, L + e);
+      const j11 = (fE[0] - f0[0])/e, j21 = (fE[1] - f0[1])/e, j12 = (fL[0] - f0[0])/e, j22 = (fL[1] - f0[1])/e, det = j11*j22 - j12*j21;
+      if (!isFinite(det) || Math.abs(det) < 1e-30) return null;
+      let dE = (f0[0]*j22 - f0[1]*j12)/det, dL = (j11*f0[1] - j21*f0[0])/det;
+      const s = Math.min(1, 0.05/Math.max(Math.abs(dE), 1e-30), 0.5/Math.max(Math.abs(dL), 1e-30));
+      E -= s*dE; L -= s*dL;
+      if (Math.abs(dE) < 1e-13 && Math.abs(dL) < 1e-11) break;
+    }
+    if (!isFinite(E) || !isFinite(L) || (L > 0) !== pro || E >= 1) return null;
+    return {E, L};
+  }
+  // avance del periastro por vuelta radial: 2∫ (dφ/dr) dr − 2π, con r = (rp + ra)/2 − (ra − rp)/2·cos χ
+  function precK(rp, ra, E, L){
+    const a = kerr.a, c = (rp + ra)/2, d = (ra - rp)/2, M = 4000; let s = 0;
+    for (let i = 0; i < M; i++){
+      const ch = Math.PI*(i + .5)/M, r = c - d*Math.cos(ch), P = E*(r*r + a*a) - a*L;
+      const R = kR(r, E, L, 1); if (R <= 0) continue;
+      s += (-(a*E - L) + a*P/KD(r))/Math.sqrt(R)*d*Math.sin(ch);
+    }
+    return Math.abs(2*s*Math.PI/M) - 2*Math.PI;
+  }
+  // casi circular: precesión de las frecuencias epicíclicas, Ω_r²/Ω_φ² = 1 − 6M/r ± 8a√M/r^1,5 − 3a²/r²
+  function precCirc(r, pro){ const a = kerr.a, q = 1 - 6*KM/r + (pro ? 1 : -1)*8*a*Math.sqrt(KM)/Math.pow(r, 1.5) - 3*a*a/(r*r); return q > 0 ? 2*Math.PI*(1/Math.sqrt(q) - 1) : null; }
+
   function computeBeam(){
     const P = [], n = S.n;
     for (let i = 0; i < n; i++){
       const b = n === 1 ? 0 : -S.bmax + 2*S.bmax*i/(n-1);
-      P.push({b, ...trace(-70, b, 1, 0, 90, 0.02, true)});
+      P.push({b, ...launchBeam(-70, b, 90, 0.02, true)});
     }
-    const hl = trace(-70, S.b, 1, 0, 90, 0.01, true);
-    const acc = trace(-3000, S.b, 1, 0, 3000, 0.01, false, 200000);
+    const hl = launchBeam(-70, S.b, 90, 0.01, true);
+    const acc = launchBeam(-3000, S.b, 3000, 0.01, false, 400000);
     return {rays:P, hl, defl: Math.abs(acc.turn), hlStatus: acc.status};
   }
   function computePoint(){
-    const r = S.re, P = [], gs = 1/Math.sqrt(1 - 1/r);
+    const r = Math.max(S.re, rPlus() + 0.01), P = [];
     for (let i = 0; i < S.np; i++){
-      const psi = 2*Math.PI*(i+0.5)/S.np; // ángulo desde la vertical hacia fuera (eje +x)
-      const vx = Math.cos(psi), vy = Math.sin(psi)*gs;
-      P.push({psi, ...trace(r, 0, vx, vy, 90, 0.02, true)});
+      const psi = 2*Math.PI*(i+0.5)/S.np; // ángulo desde la vertical hacia fuera (eje +x), en el marco del ZAMO
+      P.push({psi, ...launchZamo(r, psi, 90, 0.02, true)});
     }
-    return {rays:P};
+    return {rays:P, r};
   }
   function orbitParams(){
-    const up = 1/S.rp, ua = 1/S.ra;
-    const h2 = 1/((up+ua) - (up*up + up*ua + ua*ua)); // r_s = 1, GM = 1/2
-    const u3 = 1 - up - ua;
-    const stable = h2 > 0 && u3 > up;
-    let exact = null;
-    if (stable){
-      let s = 0; const M = 2000;
-      for (let i = 0; i < M; i++){ const c = Math.PI*(i+.5)/M, u = ua + (up-ua)*(1-Math.cos(c))/2; s += 1/Math.sqrt(u3 - u); }
-      exact = 2*s*Math.PI/M - 2*Math.PI;
-    }
-    const weak = 3*Math.PI/(2*S.rp*S.ra/(S.rp+S.ra));
-    return {h2, stable, exact, weak};
+    const pro = S.pro, rp = S.rp, ra = S.ra, el = orbitEL(rp, ra, pro);
+    if (!el) return {h2:0, stable:false, exact:null, weak:null};
+    const near = ra - rp < 0.05, rc = (rp + ra)/2;
+    const stable = near ? rc >= rIsco(pro) : (kRp(rp, el.E, el.L, 1) > 0 && kRp(ra, el.E, el.L, 1) < 0 && kR(rc, el.E, el.L, 1) > 0);
+    const exact = stable ? (near ? precCirc(rc, pro) : precK(rp, ra, el.E, el.L)) : null;
+    const p = 2*rp*ra/(rp + ra);
+    const weak = 3*Math.PI/p, lt = -(pro ? 1 : -1)*8*Math.PI*(kerr.a/KM)*Math.pow(KM/p, 1.5);   // Schwarzschild y Lense-Thirring
+    return {h2:1, stable, exact, weak, lt, ...el};
   }
   function launch(){
     const o = orbitParams();
-    const h = Math.sqrt(Math.max(o.h2, 0.0001));
-    S.orbit = {x:S.rp, y:0, vx:0, vy:h/S.rp, h2:h*h, trail:[S.rp,0], lastVr:0, peri:[], phi:0, prevAng:0, fell:false, params:o};
+    const E = o.E || 0.95, L = o.L || (S.pro ? 2 : -2);
+    S.orbit = {r:S.rp, rd:0, ph:0, x:S.rp, y:0, E, L, trail:[S.rp,0], lastVr:0, peri:[], phi:0, fell:false, params:o};
   }
   function stepOrbit(simT){
     const O = S.orbit; if (!O || O.fell) return;
-    const acc = (x,y) => { const r2 = x*x+y*y, r = Math.sqrt(r2), k = -0.5/(r2*r) - 1.5*O.h2/(r2*r2*r); return [k*x,k*y]; };
+    const f = (r, rd) => [rd, 0.5*kQp(r, O.E, O.L, 1), kPhid(r, rd, O.E, O.L)], rp = rPlus();
     let left = simT;
     while (left > 0){
-      const r = Math.hypot(O.x,O.y), dt = Math.min(left, 0.01*Math.pow(r,1.5));
+      const dt = Math.min(left, 0.01*Math.pow(O.r, 1.5)*Math.min(1, 3*(O.r - rp) + 0.05));
       left -= dt;
-      let {x,y,vx,vy} = O;
-      const a1 = acc(x,y);
-      const x2=x+.5*dt*vx, y2=y+.5*dt*vy, vx2=vx+.5*dt*a1[0], vy2=vy+.5*dt*a1[1], a2=acc(x2,y2);
-      const x3=x+.5*dt*vx2, y3=y+.5*dt*vy2, vx3=vx+.5*dt*a2[0], vy3=vy+.5*dt*a2[1], a3=acc(x3,y3);
-      const x4=x+dt*vx3, y4=y+dt*vy3, vx4=vx+dt*a3[0], vy4=vy+dt*a3[1], a4=acc(x4,y4);
-      O.x = x + dt/6*(vx+2*vx2+2*vx3+vx4); O.y = y + dt/6*(vy+2*vy2+2*vy3+vy4);
-      O.vx = vx + dt/6*(a1[0]+2*a2[0]+2*a3[0]+a4[0]); O.vy = vy + dt/6*(a1[1]+2*a2[1]+2*a3[1]+a4[1]);
-      const ang = Math.atan2(O.y,O.x); let da = ang - O.prevAng; if (da > Math.PI) da -= 2*Math.PI; if (da < -Math.PI) da += 2*Math.PI; O.phi += da; O.prevAng = ang;
-      const vr = O.x*O.vx + O.y*O.vy;
-      if (O.lastVr < 0 && vr >= 0) O.peri.push(O.phi);
-      O.lastVr = vr;
-      if (Math.hypot(O.x,O.y) < 1){ O.fell = true; break; }
+      const r = O.r, rd = O.rd;
+      const k1 = f(r, rd), k2 = f(r + .5*dt*k1[0], rd + .5*dt*k1[1]), k3 = f(r + .5*dt*k2[0], rd + .5*dt*k2[1]), k4 = f(r + dt*k3[0], rd + dt*k3[1]);
+      O.r = r + dt/6*(k1[0] + 2*k2[0] + 2*k3[0] + k4[0]); O.rd = rd + dt/6*(k1[1] + 2*k2[1] + 2*k3[1] + k4[1]);
+      const dph = dt/6*(k1[2] + 2*k2[2] + 2*k3[2] + k4[2]); O.ph += dph; O.phi += Math.abs(dph);
+      if (O.lastVr < 0 && O.rd >= 0) O.peri.push(O.ph);
+      O.lastVr = O.rd;
+      if (O.r < rp*(1 + 2e-3) + 1e-3){ O.fell = true; break; }
     }
+    O.x = O.r*Math.cos(O.ph); O.y = O.r*Math.sin(O.ph);
     O.trail.push(O.x, O.y); if (O.trail.length > 12000) O.trail.splice(0, O.trail.length - 12000);
   }
 
@@ -1881,33 +2131,41 @@ const Luz = (() => {
       if (!S.paths || S.paths.kind !== 'beam') S.paths = {kind:'beam', ...computeBeam()};
       const B = S.paths;
       ctx.setLineDash([5*k,5*k]); ctx.strokeStyle = 'rgba(240,163,94,.35)'; ctx.lineWidth = 1*k;
-      for (const s of [1,-1]){ const a = P(-S.zoom*3, s*BC), c = P(S.zoom*3, s*BC); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); }
+      // b > 0: L = −b < 0, en contra del giro; b < 0: a favor
+      for (const yb of [bCrit(false), -bCrit(true)]){ const a = P(-S.zoom*3, yb), c = P(S.zoom*3, yb); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); }
       ctx.setLineDash([]);
       for (const r of B.rays){
         const style = r.status === 'cap' ? 'rgba(240,163,94,.55)' : `rgba(124,196,255,${0.35 + 0.45*Math.exp(-Math.abs(r.b)/4)})`;
         poly(r.pts, style, 1.2*k);
       }
       poly(B.hl.pts, '#ffffff', 2.2*k);
-      const w1 = 2/S.b, w2 = 2/S.b + 15*Math.PI/16/(S.b*S.b);
+      const sa = kerr.a/KM, w1 = 2/S.b, w2 = 2/S.b + 15*Math.PI/16/(S.b*S.b) + (S.b > 0 ? 1 : -1)*sa/(S.b*S.b);   // ∓ 4aM/b²
       const deg = a => fx(a*180/Math.PI, a*180/Math.PI < 10 ? 3 : 1)+'°';
       $('#l-beam-out').innerHTML = (B.hlStatus === 'cap'
-        ? `<dt>Rayo destacado</dt><dd>capturado</dd><dt>b frente a b<sub>c</sub></dt><dd>${fx(S.b,3)} &lt; ${fx(BC,3)}</dd>`
-        : `<dt>Deflexión calculada</dt><dd>${deg(B.defl)}</dd><dt>Vueltas completas</dt><dd>${Math.floor(B.defl/(2*Math.PI))}</dd><dt>Aproximación 2r<sub>s</sub>/b</dt><dd>${deg(w1)}</dd><dt>Con 2.º orden</dt><dd>${deg(w2)}</dd>`)
-        + `<dt>b crítico</dt><dd>${fx(BC,4)} r<sub>s</sub></dd>`;
-      hud = `Haz paralelo desde la izquierda<br><span style="color:#7cc4ff">escapa</span> · <span style="color:#f0a35e">capturado</span> · líneas: b = ±b<sub>c</sub>`;
+        ? `<dt>Rayo destacado</dt><dd>capturado</dd><dt>b frente a b<sub>c</sub></dt><dd>${fx(S.b,3)} &lt; ${fx(bCrit(sa === 0 || S.b < 0), 3)}</dd>`
+        : `<dt>Deflexión calculada</dt><dd>${deg(B.defl)}</dd><dt>Vueltas completas</dt><dd>${Math.floor(B.defl/(2*Math.PI))}</dd><dt>Aproximación 2r<sub>s</sub>/b</dt><dd>${deg(w1)}</dd><dt>Con 2.º orden${sa ? ' y giro' : ''}</dt><dd>${deg(w2)}</dd>`)
+        + (sa ? `<dt>Rayo destacado (b &gt; 0)</dt><dd>en contra del giro</dd><dt>b crítico a favor / en contra</dt><dd>${fx(bCrit(true),3)} / ${fx(bCrit(false),3)} r<sub>s</sub></dd>` : `<dt>b crítico</dt><dd>${fx(BC,4)} r<sub>s</sub></dd>`);
+      hud = `Haz paralelo desde la izquierda<br><span style="color:#7cc4ff">escapa</span> · <span style="color:#f0a35e">capturado</span> · líneas: b = ±b<sub>c</sub>` + (sa ? `<br>giro antihorario: los rayos de abajo van a favor del giro y los de arriba en contra` : '');
     } else if (S.mode === 'point'){
       if (!S.paths || S.paths.kind !== 'point') S.paths = {kind:'point', ...computePoint()};
-      const r = S.re, s = (BC/r)*Math.sqrt(1 - 1/r);
-      const psiC = r >= 1.5 ? Math.PI - Math.asin(Math.min(s,1)) : Math.asin(Math.min(s,1));
-      // cono de escape
-      const o = P(r,0);
-      ctx.fillStyle = 'rgba(124,196,255,.12)'; ctx.beginPath(); ctx.moveTo(o[0],o[1]); ctx.arc(o[0],o[1], 2.2*sc, -psiC, psiC); ctx.closePath(); ctx.fill();
-      let esc = 0;
-      for (const ry of S.paths.rays){ if (ry.status === 'esc') esc++; poly(ry.pts, ry.status === 'esc' ? 'rgba(124,196,255,.75)' : 'rgba(240,163,94,.6)', 1.2*k); }
+      const r = S.paths.r, o = P(r,0), sa = kerr.a/KM;
+      if (!sa){
+        const s = (BC/r)*Math.sqrt(1 - 1/r), psiC = r >= 1.5 ? Math.PI - Math.asin(Math.min(s,1)) : Math.asin(Math.min(s,1));
+        ctx.fillStyle = 'rgba(124,196,255,.12)'; ctx.beginPath(); ctx.moveTo(o[0],o[1]); ctx.arc(o[0],o[1], 2.2*sc, -psiC, psiC); ctx.closePath(); ctx.fill();
+        S.paths.psiC = psiC;
+      } else {   // con giro el cono deja de ser simétrico: se sombrean las direcciones que escapan
+        ctx.fillStyle = 'rgba(124,196,255,.12)'; const dps = Math.PI/S.np;
+        for (const ry of S.paths.rays) if (ry.status === 'esc'){ ctx.beginPath(); ctx.moveTo(o[0],o[1]); ctx.arc(o[0],o[1], 2.2*sc, -ry.psi - dps, -ry.psi + dps); ctx.closePath(); ctx.fill(); }
+      }
+      let esc = 0, gmin = Infinity, gmax = 0;
+      for (const ry of S.paths.rays){ if (ry.status === 'esc'){ esc++; gmin = Math.min(gmin, ry.E); gmax = Math.max(gmax, ry.E); } poly(ry.pts, ry.status === 'esc' ? 'rgba(124,196,255,.75)' : 'rgba(240,163,94,.6)', 1.2*k); }
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(o[0],o[1],4*k,0,7); ctx.fill();
-      const frac3 = (1 - Math.cos(psiC))/2;
-      $('#l-point-out').innerHTML = `<dt>Semiángulo del cono de escape</dt><dd>${fx(psiC*180/Math.PI,1)}°</dd><dt>Rayos que escapan</dt><dd>${esc} de ${S.np}</dd><dt>Luz que escapa (3D)</dt><dd>${fx(100*frac3,1)} %</dd><dt>Corrimiento al rojo visto lejos</dt><dd>×${fx(Math.sqrt(1-1/r),3)}</dd>`;
-      hud = `Fuente estática en r = ${fx(r,2)} r<sub>s</sub><br>zona azul: direcciones que escapan`;
+      const z = zamo(r);
+      $('#l-point-out').innerHTML = (!sa
+        ? `<dt>Semiángulo del cono de escape</dt><dd>${fx(S.paths.psiC*180/Math.PI,1)}°</dd><dt>Rayos que escapan</dt><dd>${esc} de ${S.np}</dd><dt>Luz que escapa (3D)</dt><dd>${fx(100*(1 - Math.cos(S.paths.psiC))/2,1)} %</dd><dt>Corrimiento al rojo visto lejos</dt><dd>×${fx(Math.sqrt(1-1/r),3)}</dd>`
+        : `<dt>Rayos que escapan (en el plano)</dt><dd>${esc} de ${S.np}</dd><dt>Frecuencia vista lejos, emisión radial</dt><dd>×${fx(z.alpha,3)}</dd><dt>Rango entre los que escapan</dt><dd>${esc ? '×' + fx(gmin,3) + ' a ×' + fx(gmax,3) : '—'}</dd><dt>Velocidad angular del espacio, ω</dt><dd>${fx(z.omega*2,4)} c/r<sub>s</sub></dd>`)
+        + (sa && r < 1 ? `<dt>Dentro de la ergosfera</dt><dd>ningún observador puede estar quieto</dd>` : '');
+      hud = (sa ? `Fuente que gira con el espacio (ZAMO) en r = ${fx(r,2)} r<sub>s</sub>` : `Fuente estática en r = ${fx(r,2)} r<sub>s</sub>`) + `<br>zona azul: direcciones que escapan`;
     } else if (S.mode === 'wave'){
       ctx.setLineDash([5*k,5*k]); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1*k;
       for (const s of [1,-1]){ const a = P(-S.zoom*3, s*BC), c = P(S.zoom*3, s*BC); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); }
@@ -1930,19 +2188,30 @@ const Luz = (() => {
       for (const ph of O.peri){ const a = P(0,0), c = P(S.rp*Math.cos(ph)*1.15, S.rp*Math.sin(ph)*1.15); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); }
       const q = P(O.x,O.y); ctx.fillStyle = O.fell ? '#f0a35e' : '#ffffff'; ctx.beginPath(); ctx.arc(q[0],q[1],4.5*k,0,7); ctx.fill();
       // ISCO
-      ctx.setLineDash([2*k,4*k]); ctx.strokeStyle = 'rgba(160,170,190,.4)'; const c0 = P(0,0); ctx.beginPath(); ctx.arc(c0[0],c0[1],3*sc,0,7); ctx.stroke(); ctx.setLineDash([]);
+      ctx.setLineDash([2*k,4*k]); ctx.strokeStyle = 'rgba(160,170,190,.4)'; const c0 = P(0,0); ctx.beginPath(); ctx.arc(c0[0],c0[1],rIsco(S.pro)*sc,0,7); ctx.stroke(); ctx.setLineDash([]);
       const pr = O.params, deg = a => a === null ? '—' : fx(a*180/Math.PI, 2)+'°';
-      let meas = null; if (O.peri.length >= 2){ const n = O.peri.length; meas = (O.peri[n-1] - O.peri[0])/(n-1) - 2*Math.PI; }
+      let meas = null; if (O.peri.length >= 2){ const n = O.peri.length; meas = Math.abs(O.peri[n-1] - O.peri[0])/(n-1) - 2*Math.PI; }
       $('#l-orbit-out').innerHTML = O.fell || !pr.stable
         ? `<dt>Estado</dt><dd>${O.fell ? 'cruza el horizonte' : 'órbita inestable'}</dd><dt>Motivo</dt><dd>${pr.h2 <= 0 ? 'no hay órbita ligada' : 'periastro bajo la barrera'}</dd>`
-        : `<dt>Precesión exacta</dt><dd>${deg(pr.exact)}/vuelta</dd><dt>Precesión medida</dt><dd>${deg(meas)}</dd><dt>Campo débil 3πr<sub>s</sub>/a(1−e²)</dt><dd>${deg(pr.weak)}</dd><dt>Periastros registrados</dt><dd>${O.peri.length}</dd>`;
-      hud = `Partícula con masa · trazos ámbar: periastros<br>círculo punteado: órbita estable más interna (3 r<sub>s</sub>)`;
+        : `<dt>Precesión exacta</dt><dd>${deg(pr.exact)}/vuelta</dd><dt>Precesión medida</dt><dd>${deg(meas)}</dd><dt>Campo débil 3πr<sub>s</sub>/p</dt><dd>${deg(pr.weak)}</dd>` + (kerr.a ? `<dt>Lense-Thirring ∓8π(a/M)(M/p)<sup>3/2</sup></dt><dd>${deg(pr.lt)}</dd>` : '') + `<dt>Periastros registrados</dt><dd>${O.peri.length}</dd>`;
+      hud = `Partícula con masa${kerr.a ? (S.pro ? ' a favor del giro' : ' en contra del giro') : ''} · trazos ámbar: periastros<br>círculo punteado: órbita estable más interna (${fx(rIsco(S.pro), 2)} r<sub>s</sub>)`;
     }
     // agujero negro y esfera de fotones
-    const c0 = P(0,0);
-    ctx.setLineDash([4*k,4*k]); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1*k; ctx.beginPath(); ctx.arc(c0[0],c0[1],1.5*sc,0,7); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(c0[0],c0[1],sc,0,7); ctx.fill();
+    const c0 = P(0,0), aSave = kerr.a;
+    if (S.mode === 'wave') kerr.a = 0;   // las ondas se calculan sin giro
+    if (kerr.a){   // ergosfera (en el ecuador llega a r = r_s)
+      ctx.fillStyle = 'rgba(240,163,94,.10)'; ctx.beginPath(); ctx.arc(c0[0],c0[1],sc,0,7); ctx.arc(c0[0],c0[1],rPlus()*sc,0,7,true); ctx.fill();
+      ctx.setLineDash([2*k,3*k]); ctx.strokeStyle = 'rgba(240,163,94,.45)'; ctx.lineWidth = 1*k; ctx.beginPath(); ctx.arc(c0[0],c0[1],sc,0,7); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.setLineDash([4*k,4*k]); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1*k;
+    for (const pro of kerr.a ? [true, false] : [true]){ ctx.beginPath(); ctx.arc(c0[0],c0[1],rPhoton(pro)*sc,0,7); ctx.stroke(); }
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(c0[0],c0[1],rPlus()*sc,0,7); ctx.fill();
     ctx.strokeStyle = '#f0a35e'; ctx.lineWidth = 1.5*k; ctx.stroke();
+    if (kerr.a){ ctx.setLineDash([1.5*k,2.5*k]); ctx.strokeStyle = 'rgba(240,163,94,.6)'; ctx.beginPath(); ctx.arc(c0[0],c0[1],rMinus()*sc,0,7); ctx.stroke(); ctx.setLineDash([]); }
+    if (aSave && S.mode !== 'wave') hud += `<br>a/M = ${fx(aSave/KM,3)} · horizonte ${fx(rPlus(),3)} r<sub>s</sub> · ámbar: ergosfera · fotones a favor ${fx(rPhoton(true),2)}, en contra ${fx(rPhoton(false),2)}`;
+    if (aSave && S.mode === 'wave') hud += `<br>Las ondas se calculan sin giro (a = 0); en Kerr hace falta la ecuación de Teukolsky`;
+    kerr.a = aSave;
     // escala
     ctx.fillStyle = '#8c95aa'; ctx.font = `${11*k}px IBM Plex Mono, monospace`; ctx.textAlign = 'left';
     const a = 12*k, yb = H - 14*k; ctx.strokeStyle = '#8c95aa'; ctx.beginPath(); ctx.moveTo(a,yb); ctx.lineTo(a+step*sc,yb); ctx.stroke();
@@ -1954,7 +2223,7 @@ const Luz = (() => {
   range('l-n', v => { S.n = v; ro(); }, v => String(v));
   range('l-bmax', v => { S.bmax = v; ro(); }, v => fx(v,1)+' r_s');
   range('l-b', v => { S.b = v; ro(); }, v => fx(v,3)+' r_s');
-  range('l-re', v => { S.re = v; ro(); }, v => fx(v,2)+' r_s');
+  range('l-re', v => { S.re = v; ro(); }, v => fx(Math.max(v, rPlus() + 0.01),2)+' r_s');
   range('l-np', v => { S.np = v; ro(); }, v => String(v));
   const rpR = range('l-rp', v => { S.rp = v; if (S.ra < v){ S.ra = v; raR.set(v); } launch(); S.dirty = true; }, v => fx(v,1)+' r_s');
   const raR = range('l-ra', v => { S.ra = Math.max(v, S.rp); if (v < S.rp) raR.set(S.rp); launch(); S.dirty = true; }, v => fx(v,1)+' r_s');
@@ -1963,6 +2232,8 @@ const Luz = (() => {
   $('#l-launch').addEventListener('click', () => { launch(); S.dirty = true; });
   range('l-lam', v => { S.lam = Math.pow(10, v); S.dirty = true; }, v => { const l = Math.pow(10, v); return fx(l, l < 1 ? 2 : 1)+' r_s'; });
   seg('l-wview', v => { S.wview = v; S.dirty = true; });
+  range('l-as', v => { S.as = v; kerr.a = v*KM; S.paths = null; if (S.mode === 'orbit') launch(); S.dirty = true; }, v => fx(v, 3));
+  seg('l-pro', v => { S.pro = v === 'pro'; launch(); S.dirty = true; });
   seg('l-spin', v => { S.spin = parseFloat(v); startSigmaCurve(); drawSigma(); S.dirty = true; });
   seg('l-mode', v => {
     S.mode = v; S.paths = null;
@@ -1989,13 +2260,16 @@ const Luz = (() => {
 const Agujero = (() => {
   const cv = $('#cv-bh');
   const small = window.matchMedia('(max-width: 700px)').matches;
-  const S = {r:15, elev:8, yaw:0, pitch:0, fov:60, fall:false, spin:true, clock:0, view:'static', tObs:0, extRun:false, disk:true, shift:true, grid:false, Tin:Math.pow(10,3.72), exp:1, q: small ? 0.5 : 0.75, mass:4.3e6, falling:false, dirty:true};
+  const S = {map:true, mer:true, gyro:false, pmark:true, pop:false, paused:false, as:0, kf:null, r:15, elev:8, yaw:0, pitch:0, fov:60, fall:false, spin:true, clock:0, view:'static', tObs:0, extRun:false, disk:true, shift:true, grid:false, Tin:Math.pow(10,3.72), exp:1, q: small ? 0.5 : 0.75, mass:4.3e6, falling:false, dirty:true};
   $('#b-q').value = String(S.q);
   let gl, prog_, quad;
   const FS = PREC + `
 uniform vec2 uRes; uniform vec3 uPos, uR, uU, uF, uRef;
 uniform float uTan, uFall, uDisk, uShift, uTin, uExp, uGrid, uPix;
 uniform float uProbe, uTobs, uRst, uFst, uK, uClock; uniform vec3 uNf;
+uniform float uA, uRin, uIn, uRmark; uniform vec4 uE0, uER, uEU, uEF;
+uniform vec4 uPT[20], uPU[20]; uniform float uPTau[20]; uniform vec3 uNfK; uniform float uPmark;
+const vec3 PMARK = vec3(0.16, 0.34, 0.62); const float PRM = 0.06;   // la marca: solo el núcleo de la sonda   // tinte tenue para ver dónde está la sonda aunque su luz ya no se vea
 float gEk = 1.0;
 float gTr = 0.0;
 const float PR = 0.6;
@@ -2021,7 +2295,18 @@ float vnoise(vec3 p){
   return mix(mix(mix(a,b,f.x), mix(c,d,f.x), f.y), mix(mix(e,g,f.x), mix(h,k,f.x), f.y), f.z);
 }
 float fbm(vec3 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a*vnoise(p); p *= 2.03; a *= 0.5; } return s; }
+uniform float uMerOn, uMerLon, uGhostOn;
+vec3 sky0(vec3 d, float D, float foot, float mu);
 vec3 sky(vec3 d, float D, float foot, float mu){
+  vec3 c = sky0(d, D, foot, mu);
+  if (uMerOn > 0.5){   // meridiano fijo en el cielo lejano: una línea fina, de anchura ~1,5 píxeles
+    float lon = atan(d.z, d.x), dl = abs(mod(lon - uMerLon + 3.14159265, 6.2831853) - 3.14159265);
+    float w = dl*sqrt(max(1.0 - d.y*d.y, 0.0));
+    c += vec3(0.9, 0.55, 0.15)*0.5*(1.0 - smoothstep(1.0*foot, 2.0*foot, w));
+  }
+  return c;
+}
+vec3 sky0(vec3 d, float D, float foot, float mu){
   if (uGrid > 0.5){
     float lon = atan(d.z, d.x), lat = asin(clamp(d.y,-1.0,1.0)), k = 3.14159265/12.0;
     float c = mod(floor(lon/k) + floor(lat/k), 2.0);
@@ -2082,11 +2367,135 @@ vec3 probeCol(vec3 q, vec3 v, float rf){
   }
   float tau = (2.0/3.0)*(uRst*sqrt(uRst) - rf*sqrt(rf));
   float blink = fract(tau) < 0.3 ? 5.0 : 1.0;
+  if (!(g > 0.02)) return vec3(0.0);   // desplazamiento al rojo extremo (o g no finito): ya no se ve
   return shiftCol(6500.0, g)*1.3*blink;
+}
+// ---------- Kerr en coordenadas de Kerr-Schild (eje de giro = y de la escena; K = (x, −z, y)) ----------
+// H = ½(η^{μν}p_μp_ν − f (l·p)²), f = r³/(r⁴ + a²Z²), l_μ = (1, (rX+aY)/(r²+a²), (rY−aX)/(r²+a²), Z/r); gradiente analítico
+float ksr(vec3 X){ float r2 = dot(X, X) - uA*uA; return sqrt(0.5*(r2 + sqrt(r2*r2 + 4.0*uA*uA*X.z*X.z))); }
+void ksd(vec3 X, vec3 p, float pt, out vec3 dx, out vec3 dp, out float dT, out float r){
+  float a = uA, a2 = a*a; r = ksr(X);
+  float r2 = r*r, q = r2 + a2, W = r2*r2 + a2*X.z*X.z, f = r*r2/W;
+  vec3 l = vec3((r*X.x + a*X.y)/q, (r*X.y - a*X.x)/q, X.z/r);
+  float S = -pt + dot(l, p);
+  dx = p - f*S*l; dT = -pt + f*S;
+  float Dn = W/r; vec3 gr = vec3(r2*X.x, r2*X.y, q*X.z)/Dn;
+  float fr = r2*(3.0*a2*X.z*X.z - r2*r2)/(W*W), fZ = -2.0*a2*X.z*r*r2/(W*W);
+  vec3 lr = vec3((X.x*(a2 - r2) - 2.0*a*r*X.y)/(q*q), (X.y*(a2 - r2) + 2.0*a*r*X.x)/(q*q), -X.z/r2);
+  float Sr = dot(p, lr);
+  vec3 gS = vec3((p.x*r - p.y*a)/q, (p.x*a + p.y*r)/q, p.z/r) + Sr*gr;
+  vec3 gf = fr*gr + vec3(0.0, 0.0, fZ);
+  dp = 0.5*S*S*gf + f*S*gS;
+}
+vec3 toK(vec3 v){ return vec3(v.x, -v.z, v.y); }
+vec3 fromK(vec3 v){ return vec3(v.x, v.z, -v.y); }
+// sombreado del disco con el factor g dado; Om: velocidad angular para la textura
+vec3 diskShade(vec3 c, float r, float g, float Om, float te){
+  // perfil de un disco fino con la misma tasa de acreción que sin giro: T ∝ r^{-3/4} (1 − √(r_in/r))^{1/4}; con giro, el borde interior se acerca y se calienta
+  float fl = pow(r/3.0, -0.75)*pow(max(1.0 - sqrt(uRin/r), 0.0), 0.25)/0.4884;
+  float ang = atan(c.z, c.x) + Om*te;
+  float tex = 0.35 + 1.3*smoothstep(0.32, 0.78, fbm(vec3(r*3.0, 3.2*cos(ang), 3.2*sin(ang))));
+  float edge = 1.0 - smoothstep(ROUT-4.0, ROUT, r);
+  return shiftCol(uTin*fl, g)*tex*edge;
+}
+float gGhost = 0.0;
+vec3 kerrRay(vec2 p, out vec3 escDir, out float esc, out float Dsh){
+  vec3 X = toK(uPos);
+  vec4 dd = (uER*p.x*uTan + uEU*p.y*uTan + uEF)*inversesqrt(1.0 + dot(p, p)*uTan*uTan);
+  vec4 ku = dd - uE0;                                   // rayo hacia el pasado (la luz que llega es −k)
+  float r = ksr(X), f = r*r*r/(r*r*r*r + uA*uA*X.z*X.z), q = r*r + uA*uA;
+  vec4 l = vec4(1.0, (r*X.x + uA*X.y)/q, (r*X.y - uA*X.x)/q, X.z/r);
+  vec4 kl = vec4(-ku.x, ku.yzw) + f*dot(l, ku)*l;       // k_μ = η_μν k^ν + f (l·k) l_μ
+  float pt = kl.x; vec3 pp = kl.yzw;
+  Dsh = uShift > 0.5 ? 1.0/pt : 1.0;
+  float rp = 0.5 + sqrt(max(0.25 - uA*uA, 0.0)), rm = 0.5 - sqrt(max(0.25 - uA*uA, 0.0)), rEsc = max(160.0, 2.0*length(X)), p0 = length(pp) + abs(pt);
+  float tr = uTobs; esc = 0.0; escDir = vec3(0.0);
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < 900; i++){
+    vec3 d1x, d1p, d2x, d2p, d3x, d3p, d4x, d4p; float t1, t2, t3, t4, rr;
+    ksd(X, pp, pt, d1x, d1p, t1, rr);
+    float h = 0.055*min(rr, min(4.0*abs(rr - rp) + 0.02, 4.0*abs(rr - rm) + 0.02))/length(d1x);
+    ksd(X + 0.5*h*d1x, pp + 0.5*h*d1p, pt, d2x, d2p, t2, rr);
+    ksd(X + 0.5*h*d2x, pp + 0.5*h*d2p, pt, d3x, d3p, t3, rr);
+    ksd(X + h*d3x, pp + h*d3p, pt, d4x, d4p, t4, rr);
+    vec3 Xn = X + h/6.0*(d1x + 2.0*d2x + 2.0*d3x + d4x);
+    vec3 pn = pp + h/6.0*(d1p + 2.0*d2p + 2.0*d3p + d4p);
+    float trOld = tr;
+    tr += h/6.0*(t1 + 2.0*t2 + 2.0*t3 + t4);
+    // la sonda: su trayectoria (t, posición, 4-velocidad, tiempo propio) viene tabulada; se busca dónde estaba en el instante de este tramo del rayo
+    if (uProbe > 0.5){
+      vec3 mid = 0.5*(X + Xn);
+      if (dot(mid, uNfK) > 0.88*length(mid)){
+        float tm = 0.5*(trOld + tr); vec3 c = vec3(0.0); vec4 uq = vec4(0.0); float tq = 0.0; bool found = false;
+        for (int j = 0; j < 19; j++){
+          if (tm >= uPT[j].x && tm < uPT[j+1].x){
+            float fj = (tm - uPT[j].x)/(uPT[j+1].x - uPT[j].x);
+            c = mix(uPT[j].yzw, uPT[j+1].yzw, fj); uq = mix(uPU[j], uPU[j+1], fj); tq = mix(uPTau[j], uPTau[j+1], fj); found = true;
+          }
+        }
+        if (!found && tm >= uPT[18].x){   // ya en el horizonte (su luz no llega): solo la marca tenue, sin tapar lo de detrás
+          vec3 sd = Xn - X, c2 = uPT[18].yzw; float s = clamp(dot(c2 - X, sd)/max(dot(sd, sd), 1e-9), 0.0, 1.0);
+          if (length(X + s*sd - c2) < PRM) gGhost = 1.0;
+        }
+        if (found){
+          vec3 sd = Xn - X; float s = clamp(dot(c - X, sd)/max(dot(sd, sd), 1e-9), 0.0, 1.0);
+          float dq = length(X + s*sd - c);
+          if (dq < PR){
+            float g = uShift > 0.5 ? 1.0/(pt*uq.x + dot(pp, uq.yzw)) : 1.0;
+            float blink = fract(tq) < 0.3 ? 5.0 : 1.0;
+            return (g > 0.02 ? shiftCol(6500.0, g)*1.3*blink : vec3(0.0)) + (dq < PRM ? uPmark*PMARK : vec3(0.0));
+          }
+        }
+      }
+    }
+    if (uDisk > 0.5 && X.z*Xn.z < 0.0){
+      float fr = X.z/(X.z - Xn.z); vec3 c = mix(X, Xn, fr); vec3 pc = mix(pp, pn, fr);
+      float rc = sqrt(max(c.x*c.x + c.y*c.y - uA*uA, 0.0));   // r de Boyer-Lindquist en el ecuador
+      if (rc > uRin && rc < ROUT){
+        float Om = 0.70710678/(rc*sqrt(rc) + uA*0.70710678);   // Kepler en Kerr, a favor del giro
+        float g = 1.0;
+        if (uShift > 0.5){
+          // u = u^t (∂_t + Ω ∂_φ), ∂_φ = (−Y, X, 0) en Kerr-Schild
+          float fc = 1.0/rc, q2 = rc*rc + uA*uA;
+          vec4 lc = vec4(1.0, (rc*c.x + uA*c.y)/q2, (rc*c.y - uA*c.x)/q2, 0.0);
+          vec4 w = vec4(1.0, -Om*c.y, Om*c.x, 0.0);
+          float lw = dot(lc, w), N = -1.0 + dot(w.yzw, w.yzw) + fc*lw*lw;
+          float ut = inversesqrt(max(-N, 1e-8));
+          g = 1.0/(ut*(pt + Om*(-c.y*pc.x + c.x*pc.y)));
+        }
+        float te = uFall > 0.5 ? uClock : uClock + (tr - uTobs);
+        col = diskShade(fromK(c), rc, g, Om, te); return col;
+      }
+    }
+    X = Xn; pp = pn;
+    float rn = ksr(X);
+    if (uIn < 0.5){ if (rn < rp + 0.002) return vec3(0.0); }
+    // desde dentro: los rayos hacia el pasado que no salen por el horizonte vienen de la estrella que colapsó
+    // (en la solución eterna, de otro universo), regiones que estas coordenadas no cubren; o cruzan el disco del anillo (r → 0)
+    else if (rn < 0.02) return uRmark*vec3(0.30, 0.10, 0.55);   // atraviesa el disco r = 0 hacia r < 0 (no simulado): marca violeta
+    else if (length(pn) > 3e4*p0) return vec3(0.0);
+    if (dot(X, X) > rEsc*rEsc && dot(X, d4x) > 0.0){ esc = 1.0; escDir = normalize(fromK(d4x)); return col; }
+  }
+  return col;
 }
 vec3 acc(vec3 x, float h2){ float r2 = dot(x,x); float r = sqrt(r2); return -1.5*h2*x/(r2*r2*r); }
 void main(){
   vec2 p = (gl_FragCoord.xy - 0.5*uRes)/(0.5*uRes.y);
+  if (uA > 0.0){
+    vec3 escDir; float esc, Dsh;
+    vec3 col = kerrRay(p, escDir, esc, Dsh);
+    float foot = uPix;
+#ifdef DERIV
+    foot = max(length(dFdx(escDir)), length(dFdy(escDir)));
+#endif
+    foot = clamp(foot, uPix*0.05, uPix*8.0);
+    float mu = clamp(uPix*uPix/(foot*foot), 0.02, 40.0);
+    if (esc > 0.5) col = sky(escDir, Dsh, foot, mu);
+    col += gGhost*uPmark*PMARK;
+    float mc = max(col.r, max(col.g, col.b));
+    col = mc > 0.0 ? col*((1.0 - exp(-mc*uExp))/mc) : vec3(0.0);
+    gl_FragColor = vec4(pow(col, vec3(1.0/2.2)), 1.0); return;
+  }
   vec3 d = normalize(uR*p.x*uTan + uU*p.y*uTan + uF);
   float r0 = length(uPos); vec3 rh = uPos/r0;
   vec3 v; float Dsh;
@@ -2129,7 +2538,12 @@ void main(){
           vec3 c = rf*uNf;
           float s = clamp(dot(c - x, sd)/max(dot(sd, sd), 1e-9), 0.0, 1.0);
           vec3 q = x + s*sd;
-          if (length(q - c) < PR){ col = probeCol(q, v, rf); break; }
+          // cuando ya está pegada al horizonte, su imagen es una astilla invisible: no se dibuja (ni tapa), solo queda la marca
+          if (rf > 1.003 && length(q - c) < PR){ col = probeCol(q, v, rf) + (length(q - c) < PRM ? uPmark*PMARK : vec3(0.0)); break; }
+        }
+        if (rf <= 1.003){   // en el instante de este tramo del rayo la sonda ya está pegada al horizonte (con el retraso de la luz incluido): solo la marca
+          vec3 c2 = 1.03*uNf; float s2 = clamp(dot(c2 - x, sd)/max(dot(sd, sd), 1e-9), 0.0, 1.0);
+          if (length(x + s2*sd - c2) < 2.5*PRM) gGhost = 1.0;
         }
       }
     }
@@ -2151,6 +2565,7 @@ void main(){
   foot = clamp(foot, uPix*0.05, uPix*8.0);
   float mu = clamp(uPix*uPix/(foot*foot), 0.02, 40.0);
   if (esc > 0.5) col = sky(escDir, Dsh, foot, mu);
+  col += gGhost*uPmark*PMARK*uProbe;
   float mc = max(col.r, max(col.g, col.b));
   col = mc > 0.0 ? col*((1.0 - exp(-mc*uExp))/mc) : vec3(0.0);
   gl_FragColor = vec4(pow(col, vec3(1.0/2.2)), 1.0);
@@ -2164,12 +2579,183 @@ void main(){
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
   } catch(err){ noGL(cv, err.message); gl = null; }
 
+  // ---------- Kerr: observador y tétrada en Kerr-Schild (doble precisión) ----------
+  const toK = v => [v[0], -v[2], v[1]];
+  function ksR(X, Y, Z, a){ const r2 = X*X + Y*Y + Z*Z - a*a; return Math.sqrt(0.5*(r2 + Math.sqrt(r2*r2 + 4*a*a*Z*Z))); }
+  function ksG(P, a, inv){   // g_μν (o g^{μν}) en (t, X, Y, Z)
+    const [X, Y, Z] = P, r = ksR(X, Y, Z, a), q = r*r + a*a, f = r*r*r/(r*r*r*r + a*a*Z*Z);
+    const l = [inv ? -1 : 1, (r*X + a*Y)/q, (r*Y - a*X)/q, Z/r], g = [];
+    for (let m = 0; m < 4; m++){ g.push([]); for (let n = 0; n < 4; n++) g[m].push((m === n ? (m ? 1 : -1) : 0) + (inv ? -1 : 1)*f*l[m]*l[n]); }
+    return {g, r, f};
+  }
+  const dotg = (g, u, v) => { let s = 0; for (let m = 0; m < 4; m++) for (let n = 0; n < 4; n++) s += g[m][n]*u[m]*v[n]; return s; };
+  const mul = (g, v) => [0,1,2,3].map(m => g[m].reduce((s, x, n) => s + x*v[n], 0));
+  const rPlusK = a => 0.5 + Math.sqrt(Math.max(0.25 - a*a, 0));
+  function iscoK(as){ const Z1 = 1 + Math.cbrt(1 - as*as)*(Math.cbrt(1 + as) + Math.cbrt(1 - as)), Z2 = Math.sqrt(3*as*as + Z1*Z1); return 0.5*(3 + Z2 - Math.sqrt((3 - Z1)*(3 + Z1 + 2*Z2))); }
+  const rPhK = (as, pro) => 1 + Math.cos(2/3*Math.acos(pro ? -as : as));
+  // devuelve la 4-velocidad del observador y su tétrada a partir de la base de la cámara (en coordenadas de la escena)
+  function kerrFrame(posS, Rv, Uv, Fv, a, fall){
+    const P = toK(posS), M = ksG(P, a, false), Mi = ksG(P, a, true), g = M.g, gi = Mi.g, r = M.r;
+    // ZAMO: u_μ = −α ∇t_BL, con t_BL = t_KS − ∫ r/Δ dr
+    const X = P[0], Y = P[1], Z = P[2], W = r*r*r*r + a*a*Z*Z, Dn = W/r, D = r*r - r + a*a;
+    const dr = [0, r*r*X/Dn, r*r*Y/Dn, (r*r + a*a)*Z/Dn];
+    const n = [1, -r/D*dr[1], -r/D*dr[2], -r/D*dr[3]];
+    const nu = mul(gi, n), N = dotg(g, nu, nu), al = 1/Math.sqrt(-N);
+    let u = nu.map(x => -al*x), kind = 'zamo';
+    if (fall){   // cae desde el reposo en el infinito sin momento angular: el ZAMO impulsado hacia dentro con v = √(1 − α²)
+      let w = mul(gi, dr).map(x => -x); const wu = dotg(g, w, u); w = w.map((x, i) => x + wu*u[i]); const wn = Math.sqrt(dotg(g, w, w)); w = w.map(x => x/wn);
+      const v = Math.sqrt(Math.max(1 - al*al, 0)), ga = 1/al; u = u.map((x, i) => ga*(x + v*w[i])); kind = 'fall';
+    } else if (g[0][0] < 0){ u = [1/Math.sqrt(-g[0][0]), 0, 0, 0]; kind = 'static'; }
+    return {u, ...tetrad(g, u, Fv, Uv, Rv), kind, alpha:al, f:M.f, r};
+  }
+  function tetrad(g, u, Fv, Uv, Rv){
+    const E = [];
+    for (const vS of [Fv, Uv, Rv]){
+      let e = [0, ...toK(vS)];
+      const eu = dotg(g, e, u); e = e.map((x, i) => x + eu*u[i]);
+      for (const b of E){ const eb = dotg(g, e, b); e = e.map((x, i) => x - eb*b[i]); }
+      const en = Math.sqrt(dotg(g, e, e)); E.push(e.map(x => x/en));
+    }
+    return {eF:E[0], eU:E[1], eR:E[2]};
+  }
+  // derivadas del hamiltoniano de Kerr-Schild (las mismas que en el shader): estado X (3), p_i (3), p_t fijo
+  function kDeriv(X, p, pt, a){
+    const a2 = a*a, r = ksR(X[0], X[1], X[2], a), r2 = r*r, q = r2 + a2, W = r2*r2 + a2*X[2]*X[2], f = r*r2/W;
+    const l = [(r*X[0] + a*X[1])/q, (r*X[1] - a*X[0])/q, X[2]/r], S = -pt + l[0]*p[0] + l[1]*p[1] + l[2]*p[2];
+    const Dn = W/r, gr = [r2*X[0]/Dn, r2*X[1]/Dn, q*X[2]/Dn];
+    const fr = r2*(3*a2*X[2]*X[2] - r2*r2)/(W*W), fZ = -2*a2*X[2]*r*r2/(W*W);
+    const lr = [(X[0]*(a2 - r2) - 2*a*r*X[1])/(q*q), (X[1]*(a2 - r2) + 2*a*r*X[0])/(q*q), -X[2]/r2];
+    const Sr = p[0]*lr[0] + p[1]*lr[1] + p[2]*lr[2];
+    const e = [(p[0]*r - p[1]*a)/q, (p[0]*a + p[1]*r)/q, p[2]/r];
+    const dx = [0,1,2].map(i => p[i] - f*S*l[i]);
+    const dp = [0,1,2].map(i => 0.5*S*S*(fr*gr[i] + (i === 2 ? fZ : 0)) + f*S*(e[i] + Sr*gr[i]));
+    return {dx, dp, r};
+  }
+  // la sonda en Kerr: cae desde el reposo (r = 40) sin momento angular a lo largo de la dirección nf; tabla para el shader
+  let KP = null;
+  function kerrProbe(nfS, as){
+    const a = as*0.5, key = as + ',' + nfS.map(x => x.toFixed(4)).join(',');
+    if (KP && KP.key === key) return KP;
+    const r0 = 40, posS = nfS.map(x => x*r0), R0 = norm(cross([0,1,0], nfS.map(x => -x))), U0 = cross(nfS.map(x => -x), R0);
+    const k = kerrFrame(posS, R0, U0, nfS.map(x => -x), a, true), g = ksG(toK(posS), a, false).g, pl = mul(g, k.u);
+    let X = toK(posS), p = pl.slice(1), t = 0, tau = 0; const pt = pl[0], rp = rPlusK(a);
+    const targets = []; for (let i = 0; i < 19; i++) targets.push(rp + (r0 - rp)*Math.exp(-0.5*i*Math.log((r0 - rp)/0.004)/9)); targets.push(rp*0.99);
+    targets.sort((x, y) => y - x);
+    const rows = []; let ti = 0, r = r0;
+    const push = () => { const gi = ksG(X, a, true).g, u = mul(gi, [pt, ...p]); rows.push({t, X: X.slice(), u, tau, r}); };
+    push(); ti = 1;
+    for (let i = 0; i < 400000 && ti < targets.length; i++){
+      const d1 = kDeriv(X, p, pt, a), rr = d1.r;
+      const hh = 0.01*Math.min(rr, 4*Math.abs(rr - rp) + 0.01)/Math.hypot(...d1.dx);
+      const ad = (d, kk) => [X.map((x, j) => x + kk*d.dx[j]), p.map((x, j) => x + kk*d.dp[j])];
+      const d2 = kDeriv(...ad(d1, hh/2), pt, a), d3 = kDeriv(...ad(d2, hh/2), pt, a), d4 = kDeriv(...ad(d3, hh), pt, a);
+      // dt/dτ = −p_t + f (l·p): se integra con la misma regla
+      const tdot = (Xq, pq) => { const r_ = ksR(...Xq, a), q = r_*r_ + a*a, f = r_*r_*r_/(r_**4 + a*a*Xq[2]*Xq[2]); const l = [(r_*Xq[0] + a*Xq[1])/q, (r_*Xq[1] - a*Xq[0])/q, Xq[2]/r_]; return -pt + f*(-pt + l[0]*pq[0] + l[1]*pq[1] + l[2]*pq[2]); };
+      const T1 = tdot(X, p), T2 = tdot(...ad(d1, hh/2)), T3 = tdot(...ad(d2, hh/2)), T4 = tdot(...ad(d3, hh));
+      X = X.map((x, j) => x + hh/6*(d1.dx[j] + 2*d2.dx[j] + 2*d3.dx[j] + d4.dx[j]));
+      p = p.map((x, j) => x + hh/6*(d1.dp[j] + 2*d2.dp[j] + 2*d3.dp[j] + d4.dp[j]));
+      t += hh/6*(T1 + 2*T2 + 2*T3 + T4); tau += hh; r = ksR(...X, a);
+      if (r <= targets[ti]){ push(); ti++; }
+    }
+    // origen de tiempos: la sonda pasa por r = 6 en t = 0 (como sin giro); el tiempo propio, desde ese mismo punto
+    let t6 = 0, tau6 = 0;
+    for (let i = 1; i < rows.length; i++) if (rows[i-1].r >= 6 && rows[i].r < 6){ const f = (rows[i-1].r - 6)/(rows[i-1].r - rows[i].r); t6 = rows[i-1].t + f*(rows[i].t - rows[i-1].t); tau6 = rows[i-1].tau + f*(rows[i].tau - rows[i-1].tau); }
+    while (rows.length < 20) rows.push({...rows[rows.length - 1], t: rows[rows.length - 1].t + 1e-3*(rows.length)});
+    const PT = [], PU = [], PTau = [];
+    for (const q of rows.slice(0, 20)){ PT.push(q.t - t6, ...q.X); PU.push(...q.u); PTau.push(q.tau - tau6); }
+    KP = {key, PT, PU, PTau, nfK: toK(nfS)}; return KP;
+  }
+  // transporte paralelo (cámara fija a giróscopos): dV^μ/dτ = −Γ^μ_{αβ} u^α V^β, con Γ a partir de derivadas numéricas de g_μν
+  function gyroA(X, u, a){
+    const dg = [null];
+    for (let i = 0; i < 3; i++){
+      const h = 1e-6*(1 + Math.abs(X[i]) + ksR(...X, a)), Xp = X.slice(), Xm = X.slice(); Xp[i] += h; Xm[i] -= h;
+      const gp = ksG(Xp, a, false).g, gm = ksG(Xm, a, false).g;
+      dg.push(gp.map((row, m) => row.map((x, n) => (x - gm[m][n])/(2*h))));
+    }
+    const D = (k, m, n) => k === 0 ? 0 : dg[k][m][n];   // ∂_k g_mn (nada depende de t)
+    const gi = ksG(X, a, true).g, A = [];
+    // A^μ_β = Γ^μ_{αβ} u^α = ½ g^{μν} (u^α ∂_α g_νβ + ∂_β g_να u^α − ∂_ν g_αβ u^α)
+    for (let m = 0; m < 4; m++){ A.push([]); for (let b = 0; b < 4; b++){
+      let s = 0;
+      for (let n = 0; n < 4; n++){ if (!gi[m][n]) continue; let t = 0; for (let al = 0; al < 4; al++) t += u[al]*(D(al, n, b) + D(b, n, al) - D(n, al, b)); s += gi[m][n]*t; }
+      A[m].push(0.5*s);
+    } }
+    return A;
+  }
+  // caída libre desde el reposo en r = 60 sin momento angular (E = 1, L = 0), integrada en tiempo propio a través de r₊ y r₋
+  let KF = null;
+  function kerrFall(rT, elev, as){
+    const a = as*0.5, key = as + ',' + elev + ',' + (S.gyro ? 1 : 0);
+    if (!KF || KF.key !== key || rT > KF.r + 1e-9){
+      const e = elev*Math.PI/180, r0 = 60, posS = [-a*Math.cos(e), r0*Math.sin(e), -r0*Math.cos(e)];
+      const F0 = norm(posS.map(x => -x)), R0 = norm(cross([0,1,0], F0)), U0 = cross(F0, R0);
+      const k = kerrFrame(posS, R0, U0, F0, a, true), g = ksG(toK(posS), a, false).g, pl = mul(g, k.u);
+      KF = {key, X: toK(posS), p: pl.slice(1), pt: pl[0], r: r0, tau: 0, tauP: null, tauM: null, E: [k.eF, k.eU, k.eR], path: [toK(posS).slice(0, 2)], X0: toK(posS)};
+    }
+    const rp = rPlusK(a), rm = 0.5 - Math.sqrt(Math.max(0.25 - a*a, 0));
+    for (let i = 0; i < 200000 && KF.r > rT; i++){
+      const {X, p, pt} = KF, d1 = kDeriv(X, p, pt, a), rr = d1.r;
+      const h = 0.01*Math.min(rr, 4*Math.abs(rr - rp) + 0.02, 4*Math.abs(rr - rm) + 0.02)/Math.hypot(...d1.dx);
+      const ad = (d, k) => [X.map((x, j) => x + k*d.dx[j]), p.map((x, j) => x + k*d.dp[j])];
+      const d2 = kDeriv(...ad(d1, h/2), pt, a), d3 = kDeriv(...ad(d2, h/2), pt, a), d4 = kDeriv(...ad(d3, h), pt, a);
+      if (S.gyro){   // la tétrada de giróscopos viaja con la misma regla RK4
+        const uAt = (Xq, pq) => mul(ksG(Xq, a, true).g, [pt, ...pq]);
+        const st = [[X, p], ad(d1, h/2), ad(d2, h/2), ad(d3, h)], As = st.map(([Xq, pq]) => gyroA(Xq, uAt(Xq, pq), a));
+        KF.E = KF.E.map(V => {
+          const f = (A, W) => A.map(row => -row.reduce((s, x, j) => s + x*W[j], 0));
+          const k1 = f(As[0], V), k2 = f(As[1], V.map((x, j) => x + h/2*k1[j])), k3 = f(As[2], V.map((x, j) => x + h/2*k2[j])), k4 = f(As[3], V.map((x, j) => x + h*k3[j]));
+          return V.map((x, j) => x + h/6*(k1[j] + 2*k2[j] + 2*k3[j] + k4[j]));
+        });
+      }
+      KF.X = X.map((x, j) => x + h/6*(d1.dx[j] + 2*d2.dx[j] + 2*d3.dx[j] + d4.dx[j]));
+      KF.p = p.map((x, j) => x + h/6*(d1.dp[j] + 2*d2.dp[j] + 2*d3.dp[j] + d4.dp[j]));
+      KF.tau += h;
+      const rn = ksR(...KF.X, a);
+      { const q = KF.path[KF.path.length - 1]; if (Math.hypot(KF.X[0] - q[0], KF.X[1] - q[1]) > 0.004*Math.max(rn, 0.3)) KF.path.push([KF.X[0], KF.X[1]]); }
+      if (KF.r > rp && rn <= rp) KF.tauP = KF.tau;
+      if (KF.r > rm && rn <= rm) KF.tauM = KF.tau;
+      KF.r = rn;
+    }
+    const gi = ksG(KF.X, a, true).g, u = mul(gi, [KF.pt, ...KF.p]);
+    return {X: KF.X, u, r: KF.r, tau: KF.tau, tauP: KF.tauP, tauM: KF.tauM, rp, rm, E: KF.E};
+  }
   const RS1 = 2953.25, C = 2.99792458e8; // r_s de 1 masa solar en m
   const RST = 6, T_END = 90;              // la sonda: pasa por r = 6 r_s en t = 0
   const Fr = r => { const sr = Math.sqrt(r); return -(2/3)*r*sr - 2*sr + Math.log((sr+1)*(sr+1)/(r-1)); };
   const FST = Fr(RST);
   function rAtJS(t){ let lo = -60, hi = 6; for (let i = 0; i < 60; i++){ const m = (lo+hi)/2; const r = 1 + Math.exp(m); if (Fr(r) - FST > t) lo = m; else hi = m; } return 1 + Math.exp((lo+hi)/2); }
+  // minimapa: la caída vista desde el eje de giro (coordenadas cartesianas de Kerr-Schild), con la misma caída sin giro en gris
+  function drawMap(){
+    const cv2 = $('#bh-map'), show = S.map && S.view === 'fall' && S.as > 0 && KF && S.kf && S.kf.fs;
+    cv2.hidden = !show; if (!show) return;
+    const c = cv2.getContext('2d'), W2 = cv2.width, a = S.as*0.5, rp = rPlusK(a), rm = 0.5 - Math.sqrt(Math.max(0.25 - a*a, 0));
+    const X = KF.X, rho = Math.hypot(X[0], X[1]), Rv = Math.min(12, Math.max(1.4, 1.6*rho)), sc = W2/2/Rv, cx = W2/2, cy = W2/2;
+    const P = (x, y) => [cx + x*sc, cy - y*sc];
+    c.clearRect(0, 0, W2, W2); c.lineWidth = 2;
+    const circ = (r, st, fill, dash) => { c.beginPath(); c.arc(cx, cy, r*sc, 0, 7); if (fill){ c.fillStyle = fill; c.fill(); } if (st){ c.strokeStyle = st; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); } };
+    circ(Math.sqrt(1 + a*a), 'rgba(240,163,94,.6)', 'rgba(240,163,94,.12)', [6, 5]);   // ergosfera (ecuador)
+    circ(Math.sqrt(rp*rp + a*a), '#f0a35e', '#000');                                    // horizonte exterior
+    circ(Math.sqrt(rm*rm + a*a), 'rgba(240,163,94,.7)', null, [3, 4]);                  // horizonte interior
+    circ(a, '#e24b4a', null, [2, 3]);                                                   // anillo
+    // sentido del giro
+    // flecha del giro: antihoraria en esta vista (desde el polo norte), como el disco y el arrastre
+    const A0 = -0.3, A1 = -0.9, Rr = W2*0.44; c.strokeStyle = 'rgba(200,210,230,.6)'; c.beginPath(); c.arc(cx, cy, Rr, A1, A0); c.stroke();
+    const tip = [cx + Rr*Math.cos(A1), cy + Rr*Math.sin(A1)], tg = [Math.sin(A1), -Math.cos(A1)];   // tangente en sentido antihorario en pantalla
+    const nrm = [Math.cos(A1), Math.sin(A1)];
+    c.beginPath(); c.moveTo(tip[0], tip[1]); c.lineTo(tip[0] - 12*tg[0] + 6*nrm[0], tip[1] - 12*tg[1] + 6*nrm[1]); c.moveTo(tip[0], tip[1]); c.lineTo(tip[0] - 12*tg[0] - 6*nrm[0], tip[1] - 12*tg[1] - 6*nrm[1]); c.stroke();
+    // la misma caída sin giro: recta hacia el centro
+    const X0 = KF.X0, r0 = Math.hypot(X0[0], X0[1]); c.strokeStyle = 'rgba(180,180,190,.6)'; c.setLineDash([5, 5]); c.beginPath();
+    let q = P(X0[0]*Rv*1.5/r0, X0[1]*Rv*1.5/r0); c.moveTo(q[0], q[1]); q = P(0, 0); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]);
+    // la trayectoria real
+    c.strokeStyle = '#7cc4ff'; c.lineWidth = 2.5; c.beginPath();
+    KF.path.forEach((p, i) => { const s2 = P(p[0], p[1]); i ? c.lineTo(s2[0], s2[1]) : c.moveTo(s2[0], s2[1]); }); c.stroke();
+    q = P(X[0], X[1]); c.fillStyle = '#fff'; c.beginPath(); c.arc(q[0], q[1], 5, 0, 7); c.fill();
+    const dphi = (Math.atan2(X[1], X[0]) - Math.atan2(X0[1], X0[0]))*180/Math.PI;
+    c.fillStyle = '#cfd6e4'; c.font = '20px sans-serif'; c.fillText('desde el eje', 10, 24); c.fillText(`arrastre ${fx(((dphi % 360) + 360) % 360, 1)}°`, 10, W2 - 12);
+  }
   function readouts(){
+    drawMap();
     const r = S.r, M = S.mass, rs = RS1*M, tU = rs/C;
     const tH = (2/3)*(Math.pow(r,1.5) - 1)*tU, tS = (2/3)*Math.pow(r,1.5)*tU;
     const tid = C*C*2/(rs*rs*r*r*r);
@@ -2197,6 +2783,32 @@ void main(){
       $('#b-out').innerHTML = ext.map(x => `<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('');
       return;
     }
+    if (S.as){
+      const as = S.as, rp = rPlusK(as*0.5), rm = 0.5 - Math.sqrt(Math.max(0.25 - as*as/4, 0));
+      const Z1 = 1 + Math.cbrt(1 - as*as)*(Math.cbrt(1 + as) + Math.cbrt(1 - as)), Z2 = Math.sqrt(3*as*as + Z1*Z1);
+      const iscoR = 0.5*(3 + Z2 + Math.sqrt((3 - Z1)*(3 + Z1 + 2*Z2))), x = iscoK(as);
+      // eficiencia radiativa 1 − E_ISCO, con E = (r^{3/2} − 2M r^{1/2} + a M^{1/2})/(r^{3/4} √(r^{3/2} − 3M r^{1/2} + 2a M^{1/2}))  (M = 1/2)
+      const M = 0.5, aa = as*M, rr = x, Eisco = (Math.pow(rr,1.5) - 2*M*Math.sqrt(rr) + aa*Math.sqrt(M))/(Math.pow(rr,0.75)*Math.sqrt(Math.pow(rr,1.5) - 3*M*Math.sqrt(rr) + 2*aa*Math.sqrt(M)));
+      const rowsK = [
+        ['Giro a/M', fx(as,3)],
+        ['Horizonte exterior / interior', fx(rp,3)+' / '+fx(rm,3)+' r<sub>s</sub>'],
+        ['Ergosfera', 'del horizonte a 1 r<sub>s</sub> en el ecuador'],
+        ['Órbita estable más interna (a favor / en contra)', fx(x,3)+' / '+fx(iscoR,3)+' r<sub>s</sub>'],
+        ['Órbita de fotones (a favor / en contra)', fx(rPhK(as,true),3)+' / '+fx(rPhK(as,false),3)+' r<sub>s</sub>'],
+        ['Eficiencia del disco (1 − E<sub>ISCO</sub>)', fx(100*(1 - Eisco),1)+' % (sin giro 5,7 %)'],
+        ['Observador', S.kf ? (S.kf.kind === 'static' ? 'estático' : S.kf.kind === 'zamo' ? 'ZAMO (gira con el espacio)' : 'en caída, L = 0') : '—'],
+        ['1 hora de su reloj equivale a', S.kf && S.kf.kind !== 'fall' ? sci(S.kf.kind === 'static' ? 1/Math.sqrt(1 - S.kf.f) : 1/S.kf.alpha)+' h lejos' : '—'],
+      ];
+      const fs = S.kf && S.kf.fs;
+      if (fs){
+        const tU = RS1*S.mass/C;
+        rowsK.push(['Tiempo propio desde r = 60 r<sub>s</sub>', fmtSec(fs.tau*tU)]);
+        if (fs.tauP !== null) rowsK.push(['Desde el horizonte exterior', fmtSec((fs.tau - fs.tauP)*tU)]);
+        if (fs.tauM !== null) rowsK.push(['Del exterior al interior', fmtSec((fs.tauM - fs.tauP)*tU)]);
+      }
+      $('#b-out').innerHTML = rowsK.map(x => `<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('');
+      return;
+    }
     const rows = [
       ['Radio de Schwarzschild', rs < 1e6 ? sci(rs/1e3)+' km' : sci(rs/1.496e11)+' UA'],
       ['Distancia', sci(r*rs/1e3)+' km'],
@@ -2209,13 +2821,20 @@ void main(){
     ];
     $('#b-out').innerHTML = rows.map(x => `<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('');
   }
+  function updOpts(){   // solo las opciones que aplican a lo elegido
+    $('#b-drag-opts').hidden = !(S.as > 0 && S.view === 'fall');
+    $('#b-pmark-opt').hidden = S.view !== 'ext';
+    $('#b-spin-l').hidden = !S.disk;
+  }
   function render(){
-    readouts();
-    if (!gl) return;
+    updOpts();
+    if (!gl){ readouts(); return; }
     fitCanvas(cv, (S.extRun || S.falling) ? Math.min(S.q, 0.5) : S.q); // más rápido mientras anima
     const W = cv.width, H = cv.height; gl.viewport(0,0,W,H);
-    const e = S.elev*Math.PI/180, r = S.r;
-    const pos = [0, r*Math.sin(e), -r*Math.cos(e)];
+    const e = S.elev*Math.PI/180, r = S.r, aK = S.as*0.5;
+    // con giro: (X, Y, Z) = ((r cos φ − a sin φ) sen θ, (r sen φ + a cos φ) sen θ, r cos θ), con φ = 90°
+    let pos = [-aK*Math.cos(e), r*Math.sin(e), -r*Math.cos(e)], KFs = null;
+    if (aK > 0 && S.fall){ KFs = kerrFall(r, S.elev, S.as); const X = KFs.X; pos = [X[0], X[2], -X[1]]; }
     const F0 = norm([-pos[0],-pos[1],-pos[2]]), R0 = norm(cross([0,1,0], F0)), U0 = cross(F0, R0);
     const [Rv,Uv,Fv] = rotBasis(R0,U0,F0,S.yaw,S.pitch);
     const tn = Math.tan(S.fov*Math.PI/360);
@@ -2228,10 +2847,43 @@ void main(){
     gl.uniform1f(u.uProbe, S.view === 'ext' ? 1 : 0); gl.uniform1f(u.uTobs, S.tObs); gl.uniform1f(u.uRst, RST); gl.uniform1f(u.uFst, FST); gl.uniform3fv(u.uNf, nf);
     gl.uniform1f(u.uK, S.kcol ? 3 : 1); gl.uniform1f(u.uClock, S.clock);
     gl.uniform1f(u.uTin, S.Tin); gl.uniform1f(u.uExp, S.exp); gl.uniform1f(u.uGrid, S.grid ? 1 : 0); gl.uniform1f(u.uPix, 2*tn/H);
+    gl.uniform1f(u.uA, aK); gl.uniform1f(u.uPmark, S.pmark ? 1 : 0); gl.uniform1f(u.uGhostOn, S.view === 'ext' && rAtJS(S.tObs) < 1.01 ? 1 : 0);
+    {   // meridiano de referencia: el opuesto a la posición inicial de la caída (r = 60, a la elevación elegida)
+      const e0 = S.elev*Math.PI/180, P0 = [-aK*Math.cos(e0), 60*Math.sin(e0), -60*Math.cos(e0)];
+      gl.uniform1f(u.uMerOn, S.mer && S.view === 'fall' ? 1 : 0); gl.uniform1f(u.uMerLon, Math.atan2(-P0[2], -P0[0]));
+    } gl.uniform1f(u.uRin, aK > 0 ? iscoK(S.as) : 3.0);
+    S.kf = null;
+    if (aK > 0){
+      let kf;
+      if (KFs && S.gyro){
+        // giróscopos: la orientación inicial (mirando al agujero desde r = 60) transportada; encima, el giro de la mirada del usuario
+        const g4 = ksG(toK(pos), aK, false).g, [F, Uq, R] = KFs.E, cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
+        const L4 = (A, x, B, y) => A.map((v, i) => x*v + y*B[i]);
+        const F1 = L4(F, cy, R, sy), R1 = L4(R, cy, F, -sy), F2 = L4(F1, cp, Uq, sp), U2 = L4(Uq, cp, F1, -sp);
+        const E = []; for (let e of [F2, U2, R1]){ const eu = dotg(g4, e, KFs.u); e = e.map((x, i) => x + eu*KFs.u[i]); for (const b of E){ const eb = dotg(g4, e, b); e = e.map((x, i) => x - eb*b[i]); } const en = Math.sqrt(dotg(g4, e, e)); E.push(e.map(x => x/en)); }
+        kf = {u: KFs.u, eF: E[0], eU: E[1], eR: E[2], kind:'fall', r: KFs.r, fs: KFs};
+      } else if (KFs){ kf = {u: KFs.u, ...tetrad(ksG(toK(pos), aK, false).g, KFs.u, Fv, Uv, Rv), kind:'fall', r: KFs.r, fs: KFs}; }
+      else kf = kerrFrame(pos, Rv, Uv, Fv, aK, false);
+      S.kf = kf; gl.uniform1f(u.uIn, kf.r < rPlusK(aK) ? 1 : 0);
+      gl.uniform4fv(u.uE0, kf.u); gl.uniform4fv(u.uER, kf.eR); gl.uniform4fv(u.uEU, kf.eU); gl.uniform4fv(u.uEF, kf.eF);
+      gl.uniform1f(u.uRmark, kf.r < 0.5 - Math.sqrt(Math.max(0.25 - aK*aK, 0)) ? 1 : 0);   // la marca violeta, solo dentro del horizonte interior
+      if (S.view === 'ext'){
+        const P_ = kerrProbe(nf, S.as);
+        gl.uniform4fv(u['uPT[0]'] || u.uPT, P_.PT); gl.uniform4fv(u['uPU[0]'] || u.uPU, P_.PU); gl.uniform1fv(u['uPTau[0]'] || u.uPTau, P_.PTau); gl.uniform3fv(u.uNfK, P_.nfK);
+      }
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     const be = Math.sqrt(1/r), gs = r > 1 ? 1/Math.sqrt(1-1/r) : Infinity;
     const look = Math.abs(Math.cos(S.yaw)) > 0.7 ? (Math.cos(S.yaw) > 0 ? 'mirando al agujero' : 'mirando hacia atrás') : 'mirando de lado';
-    if (S.view === 'ext'){
+    if (S.kf){
+      const kf = S.kf, as = S.as, rp = rPlusK(S.as*0.5);
+      const rm = 0.5 - Math.sqrt(Math.max(0.25 - as*as/4, 0)), rk = kf.r;
+      const mark = rk < rm ? '<br><span style="color:#b48cf0">violeta</span>: el disco que bordea el anillo; por él se pasaría a r &lt; 0 (no simulado)' : '';
+      const gy = kf.kind === 'fall' && S.gyro ? ' · cámara fija a giróscopos (orientada al agujero en r = 60)' : '';
+      const who = kf.kind === 'static' ? 'quieto' : kf.kind === 'zamo' ? 'girando con el espacio (dentro de la ergosfera nadie puede estar quieto)' : 'cayendo sin momento angular' +
+        (rk < rm ? ' · <span style="color:#f0a35e">dentro del horizonte interior</span>' : rk < rp ? ' · <span style="color:#f0a35e">entre los dos horizontes</span>' : '');
+      $('#hud-bh').innerHTML = `Kerr a/M = ${fx(as,3)} · r = ${fx(kf.r, kf.r < 2 ? 3 : 2)} r<sub>s</sub> (Boyer-Lindquist) · ${who}${gy} · ${look}<br>horizonte ${fx(rp,3)} r<sub>s</sub> · ergosfera en el ecuador 1 r<sub>s</sub> · disco desde ${fx(iscoK(as),3)} r<sub>s</sub>` + mark;
+    } else if (S.view === 'ext'){
       $('#hud-bh').innerHTML = `Observador externo quieto en r = ${fx(r,1)} r<sub>s</sub> · t = ${fx(S.tObs,1)} r<sub>s</sub>/c<br>La sonda destella cada r<sub>s</sub>/c de su propio reloj`;
     } else {
       const tU = RS1*S.mass/C;
@@ -2239,13 +2891,15 @@ void main(){
         (S.fall && r <= 1 ? ` · <span style="color:#f0a35e">dentro del horizonte</span><br>singularidad en ${fmtSec((2/3)*Math.pow(r,1.5)*tU)} de tu reloj · luz de arriba ×${fx(1/(1+be),3)}`
          : S.fall ? `<br>luz de arriba ×${fx(1/(1+be),3)} · de frente ×${sci(1/(1-be))}` : `<br>luz lejana desplazada al azul ×${sci(gs)}`);
     }
+    readouts();
   }
   const RMIN = 0.05, sToR = v => RMIN*Math.pow(40/RMIN, v/1000);
   const rToS = r => 1000*Math.log(r/RMIN)/Math.log(40/RMIN);
   const rR = range('b-r', v => {
     S.r = sToR(v); stopFall();
     if (S.view === 'ext' && S.r < 8){ S.r = 8; rR.set(rToS(8)); }
-    if (S.view === 'static' && S.r < 1.03){ S.view = 'fall'; S.fall = true; obs.set('fall'); }
+    if (S.view === 'static' && S.r < 1.03 && !S.as){ S.view = 'fall'; S.fall = true; obs.set('fall'); }
+    if (S.as) clampK();
     S.dirty = true;
   }, v => { const r = sToR(v); return fx(r, r < 1 ? 3 : 2)+' r_s'; });
   S.r = sToR(946);
@@ -2254,6 +2908,11 @@ void main(){
   range('b-exp', v => { S.exp = Math.pow(10,v); S.dirty = true; }, v => '×'+sci(Math.pow(10,v),2));
   range('b-fov', v => { S.fov = v; S.dirty = true; }, v => v+'°');
   check('b-disk', v => { S.disk = v; S.dirty = true; });
+  range('b-as', v => { S.as = v; if (v > 0) clampK(); S.dirty = true; }, v => fx(v, 3));
+  // con giro, la cámara no puede bajar del horizonte exterior (la caída a través de los horizontes de Kerr es la fase 2)
+  function clampK(){   // con giro, quieto (o girando con el espacio) solo fuera del horizonte exterior; más dentro, solo cayendo
+    if (!S.fall && S.view !== 'ext' && S.r < rPlusK(S.as*0.5) + 0.01){ S.view = 'fall'; S.fall = true; obs.set('fall'); }
+  }
   check('b-shift', v => { S.shift = v; S.dirty = true; });
   check('b-grid', v => { S.grid = v; S.dirty = true; });
   check('b-k', v => { S.kcol = v; S.dirty = true; });
@@ -2274,6 +2933,20 @@ void main(){
   const obs = seg('b-obs', setView);
   $$('[data-blook]').forEach(b => b.addEventListener('click', () => { S.yaw = +b.dataset.blook*Math.PI/180; S.pitch = 0; S.dirty = true; }));
   const note = $('#bh-note');
+  // avisos de la caída: debajo de la imagen, sin taparla, y se quedan para leerlos con calma (el más reciente arriba)
+  function logNote(html){
+    const box = $('#bh-log'), list = $('#bh-log-list'); const p = document.createElement('p'); p.style.margin = '0 0 8px'; p.innerHTML = html; list.prepend(p); box.hidden = false;
+    if (S.pop){   // ventana en medio de la simulación (también a pantalla completa); la acción se detiene hasta cerrarla
+      note.innerHTML = html + '<div class="btns"><button class="btn primary" id="bh-note-ok">Continuar</button></div>';
+      note.hidden = false; S.paused = true;
+      $('#bh-note-ok').addEventListener('click', () => { note.hidden = true; S.paused = false; S.dirty = true; });
+    }
+  }
+  function clearLog(){ $('#bh-log-list').innerHTML = ''; $('#bh-log').hidden = true; S.paused = false; }
+  check('b-map', v => { S.map = v; S.dirty = true; });
+  check('b-mer', v => { S.mer = v; S.dirty = true; });
+  check('b-pmark', v => { S.pmark = v; S.dirty = true; });
+  check('b-pop', v => { S.pop = v; if (!v && S.paused){ note.hidden = true; S.paused = false; } });
   function stopFall(){ if (S.falling){ S.falling = false; $('#b-fall').textContent = 'Dejarse caer'; } note.hidden = true; }
   $('#b-fall').addEventListener('click', () => {
     if (S.view === 'ext'){
@@ -2283,32 +2956,46 @@ void main(){
     }
     if (S.falling){ stopFall(); return; }
     if (S.r < 0.06){ S.r = sToR(946); rR.set(rToS(S.r)); }
-    S.falling = true; S.fall = true; S.view = 'fall'; obs.set('fall'); note.hidden = true;
+    S.falling = true; S.fall = true; S.view = 'fall'; obs.set('fall'); note.hidden = true; clearLog(); S.rPrev = S.r;
     $('#b-fall').textContent = 'Detener';
   });
   drag(cv, (dx, dy) => { const k = S.fov*Math.PI/180/cv.clientHeight; S.yaw -= dx*k; S.pitch = Math.max(-1.5, Math.min(1.5, S.pitch + dy*k)); S.dirty = true; });
   readouts();
   return {
     frame(dt){
+      if (S.paused){ if (S.dirty){ S.dirty = false; render(); } return; }   // ventana emergente abierta: todo quieto
       if (S.spin && S.disk && gl){ S.clock += 6*dt; S.dirty = true; }
       if (S.extRun){
         S.tObs += 4*dt;  // reloj de pared: avanza aunque los fotogramas sean lentos
         if (S.tObs >= T_END){
           S.tObs = T_END; S.extRun = false; $('#b-fall').textContent = 'Repetir';
           const tU = RS1*S.mass/C;
-          note.innerHTML = `<b>Desde fuera, la sonda nunca cruza el horizonte.</b> Sus destellos llegan cada vez más espaciados y su luz enrojece hasta apagarse: un factor e cada ${fmtSec(2*tU)}. Para la sonda no hubo ninguna pausa: cruzó el horizonte ${fmtSec((2/3)*(Math.pow(RST,1.5)-1)*tU)} después de pasar por 6 r<sub>s</sub>, según su propio reloj.`;
-          note.hidden = false;
+          logNote(`<b>Desde fuera, la sonda nunca cruza el horizonte.</b> Sus destellos llegan cada vez más espaciados y su luz enrojece hasta apagarse: un factor e cada ${fmtSec(2*tU)}. Para la sonda no hubo ninguna pausa: cruzó el horizonte ${fmtSec((2/3)*(Math.pow(RST,1.5)-1)*tU)} después de pasar por 6 r<sub>s</sub>, según su propio reloj.`);
         }
         S.dirty = true;
       }
       if (S.falling){
         // animación en escala logarítmica de r: más lenta cerca del horizonte y dentro
         S.r *= Math.exp(-0.32*Math.min(dt, 0.4));
-        if (S.r <= 0.05){
+        if (S.as){
+          const a = S.as*0.5, rp = rPlusK(a), rm = 0.5 - Math.sqrt(Math.max(0.25 - a*a, 0)), tU = RS1*S.mass/C;
+          kerrFall(S.r, S.elev, S.as);   // pone al día la trayectoria (y los instantes de cruce) antes de los avisos
+          if (S.rPrev > rp && S.r <= rp){ logNote(`<b>Horizonte exterior cruzado.</b> Entre los dos horizontes r es el tiempo: no puedes evitar seguir hacia r₋, como no puedes evitar el mañana. El cielo exterior sigue a la vista por detrás.`); }
+          if (S.rPrev > rm && S.r <= rm){ logNote(`<b>Horizonte interior cruzado</b> (${fmtSec((KF.tauM - KF.tauP)*tU)} de tu reloj después del exterior). Cayendo desde fuera con energía positiva se cruza la rama «saliente» del horizonte interior. El destello de todo el futuro de nuestro universo corresponde a la otra rama (el horizonte de Cauchy en sentido estricto, v → ∞); en esta, lo que se amontonaría con desplazamiento al azul infinito es la luz del «otro universo» de la solución eterna, que en un agujero formado por colapso no existe. En un agujero real ambas ramas son probablemente inestables (inflación de masa; choque saliente de Marolf y Ori). Aquí r vuelve a ser espacio y podrías incluso quedarte quieto.`); }
+          S.rPrev = S.r;
+        }
+        if (S.r <= 0.05 && S.as){
+          S.r = 0.05; S.falling = false; $('#b-fall').textContent = 'Volver a empezar';
+          const fsK = kerrFall(S.r, S.elev, S.as), aR = S.as*0.5, rho = Math.hypot(fsK.X[0], fsK.X[1]), fr = rho/Math.sqrt(fsK.r*fsK.r + aR*aR), th = Math.acos(Math.min(1, Math.abs(fsK.X[2])/fsK.r))*180/Math.PI;
+          logNote(`<b>Junto al disco que bordea el anillo.</b> En Kerr la singularidad no es un punto sino un anillo de radio a en el ecuador, y no es inevitable. ` +
+            (th > 89.7 ? `Pero esta trayectoria va por el plano ecuatorial, sin momento angular, y ahí lleva derecha al propio anillo: choca con la singularidad. Cerca de ella la curvatura crece sin límite y la imagen deja de ser fiable.`
+                       : `Esta trayectoria, sin momento angular, atravesaría el disco por dentro del anillo, a un ${fx(100*fr, 1)} % de su radio desde el centro, hacia r &lt; 0, una región de la solución ideal con gravedad repulsiva y curvas temporales cerradas.` +
+                         (fr > 0.97 ? ` Al empezar tan cerca del ecuador (${fx(90 - th, 1)}° por encima), pasa rozando el anillo, donde la curvatura es enorme aunque finita; con más elevación cruzaría más hacia el centro.` : '')) +
+            ` El simulador se detiene aquí. La mancha violeta es ese disco interior al anillo, deformado por la curvatura: la luz que vendría a través de él saldría de la región r &lt; 0, que no se simula; su borde es el anillo singular.`);
+        } else if (S.r <= 0.05){
           S.r = 0.05; S.falling = false; $('#b-fall').textContent = 'Volver a empezar';
           const tU = RS1*S.mass/C;
-          note.innerHTML = `<b>Llegando a la singularidad.</b> Desde el horizonte han pasado ${fmtSec((2/3)*(1 - Math.pow(0.05,1.5))*tU)} de tu reloj. Las mareas ya serían de ${sci(C*C*2/(Math.pow(RS1*S.mass,2)*Math.pow(0.05,3))/9.81)} g sobre 2 m. A partir de aquí la relatividad general deja de ser fiable y el simulador se detiene.`;
-          note.hidden = false;
+          logNote(`<b>Llegando a la singularidad.</b> Desde el horizonte han pasado ${fmtSec((2/3)*(1 - Math.pow(0.05,1.5))*tU)} de tu reloj. Las mareas ya serían de ${sci(C*C*2/(Math.pow(RS1*S.mass,2)*Math.pow(0.05,3))/9.81)} g sobre 2 m. A partir de aquí la relatividad general deja de ser fiable y el simulador se detiene.`);
         }
         rR.set(rToS(S.r));
         S.dirty = true;
@@ -2320,9 +3007,622 @@ void main(){
 })();
 
 /* =====================================================================
+   5. ONDAS GRAVITACIONALES (fusión de dos agujeros negros)
+   Versión web de animacion_fusion.py y del modelo de ondas_comun.py y ondas_efectos.py
+   (estudio «Ondas gravitacionales»). Longitudes en km; masas en M☉ o como G m/c² (km).
+   ===================================================================== */
+const Ondas = (() => {
+  const cv = $('#cv-gw'), ctx = cv.getContext('2d'), hud = $('#hud-gw'), note = $('#gw-note');
+  const cvH = $('#gw-h'), cxH = cvH.getContext('2d'), cvF = $('#gw-f'), cxF = cvF.getContext('2d');
+  const cvM = $('#gw-mesh'), cxM = cvM.getContext('2d');
+  const KM = 1.476625, C_KM = 299792.458, MTSUN = 4.925490947e-6, MRSUN = 1476.625038, MPC = 3.0856775814913673e22;
+  const GAMMA_E = 0.5772156649015329, FS = 4096, C_FREC = 0.6;
+  // fijos (en el programa de escritorio son opciones)
+  const ORBITAS = 10, RITMO = 0.8, OCTAVAS = 2, PAUSA = 2.5, FS_AUDIO = 22050, GIRO_INC = 75, ELEV0 = 28, AZ0 = -60;
+  const FONT = '"IBM Plex Sans", system-ui, sans-serif';
+  // [m1, m2, chi_eff, distancia (Mpc), z, masa final]: medianas del catálogo acumulado GWTC (GWOSC)
+  const CAT = new Map([
+    ['GW150914', [34.6, 30.0, -0.04, 470, 0.1, 61.5]],
+    ['GW170814', [30.9, 24.9, 0.08, 610, 0.13, 53.2]],
+    ['GW190521', [98.4, 57.2, -0.14, 3310, 0.56, 147.4]],
+    ['GW250114_082203', [33.76, 32.26, -0.03, 405, 0.09, 62.9]],
+    ['GW231123_135430', [137, 101, 0.32, 2200, 0.4, 222]],
+    ['GW170817', [1.46, 1.27, 0.0, 40, 0.01, 2.8]],
+  ]);
+  const S = {modo:'evento', ev:'GW150914', m1:36, m2:29, chi:0, dist:410, inc0:0, giro:false, manual:false, lente:false, rayos:false,
+             paneles:'graficas', sonido:true, play:false, tau:0, W:null, D:null, nombre:'', dirty:true, elev:ELEV0, azm:AZ0, hpInc:null, hp:null};
+
+  /* ---------- utilidades numéricas ---------- */
+  function searchsorted(xs, x){ let lo = 0, hi = xs.length; while (lo < hi){ const m = (lo + hi) >> 1; if (xs[m] < x) lo = m + 1; else hi = m; } return lo; }
+  function interp(x, xs, ys, left, right){
+    const n = xs.length;
+    if (!(x > xs[0])) return left === undefined ? ys[0] : left;
+    if (x >= xs[n-1]) return x === xs[n-1] ? ys[n-1] : (right === undefined ? ys[n-1] : right);
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1){ const m = (lo + hi) >> 1; if (xs[m] <= x) lo = m; else hi = m; }
+    return ys[lo] + (x - xs[lo])/(xs[hi] - xs[lo])*(ys[hi] - ys[lo]);
+  }
+  function suave(x){ x = Math.min(Math.max(x, 0), 1); return x*x*x*(x*(6*x - 15) + 10); }
+  const clip = (x, a, b) => Math.min(b, Math.max(a, x));
+
+  /* ---------- modelo de la forma de onda (ondas_comun.py) ---------- */
+  function redshift(dl){   // z de la distancia de luminosidad (Mpc), ΛCDM plano (Planck 2015)
+    const c = 299792.458, h0 = 67.7, om = 0.31, dz = 0.001;
+    let dc = 0, ep = 1, zp = 0, dp = 0;
+    for (let i = 1; i <= 6000; i++){
+      const z = i*dz, e = Math.sqrt(om*Math.pow(1 + z, 3) + 1 - om);
+      dc += 0.5*(1/e + 1/ep)*dz; ep = e;
+      const D = dc*c/h0*(1 + z);
+      if (D >= dl) return zp + (z - zp)*(dl - dp)/(D - dp);
+      zp = z; dp = D;
+    }
+    return 6;
+  }
+  function eIsco(a){
+    a = clip(a, -0.999, 0.999);
+    const z1 = 1 + Math.cbrt(1 - a*a)*(Math.cbrt(1 + a) + Math.cbrt(1 - a)), z2 = Math.sqrt(3*a*a + z1*z1);
+    const r = 3 + z2 - (a < 0 ? -1 : 1)*Math.sqrt((3 - z1)*(3 + z1 + 2*z2));
+    return Math.sqrt(1 - 2/(3*r));
+  }
+  function remanente(m1, m2, chi){   // fracción de masa final y espín final (Barausse et al. 2012; Rezzolla et al. 2008)
+    const eta = m1*m2/((m1 + m2)**2), q = Math.min(m1, m2)/Math.max(m1, m2);
+    const at = chi*(1 + q*q)/((1 + q)**2);
+    const erad = (1 - eIsco(at))*eta + 4*eta*eta*(4*0.04827 + 16*0.01707*at*(at + 1) + eIsco(at) - 1);
+    const af = chi - 0.1229*chi*chi*eta + 0.4537*chi*eta*eta - 2.8904*chi*eta + 2*Math.sqrt(3)*eta - 3.5171*eta*eta + 2.5763*eta**3;
+    return [1 - erad, clip(af, -0.99, 0.99)];
+  }
+  function qnm(af){   // modo (2,2,0): frecuencia angular (1/M_f) y amortiguamiento (M_f), Berti, Cardoso y Will 2006
+    const w = 1.5251 - 1.1568*Math.pow(1 - af, 0.1292), q = 0.7 + 1.4187*Math.pow(1 - af, -0.499);
+    return [w, 2*q/w];
+  }
+  function xdot(x, eta, chi){   // TaylorT4, en unidades de la masa total
+    const pi = Math.PI;
+    let s = 1 + (-743/336 - 11/4*eta)*x + (4*pi - chi*(113 - 76*eta)/12)*Math.pow(x, 1.5)
+          + (34103/18144 + 13661/2016*eta + 59/18*eta*eta)*x*x + (-4159/672*pi - 189/8*pi*eta)*Math.pow(x, 2.5);
+    s += (16447322263/139708800 - 1712/105*GAMMA_E + 16/3*pi*pi - 856/105*Math.log(16*x)
+          + (-56198689/217728 + 451/48*pi*pi)*eta + 541/896*eta*eta - 5605/2592*eta**3)*x*x*x;
+    s += (-4415/4032*pi + 358675/6048*pi*eta + 91495/1512*pi*eta*eta)*Math.pow(x, 3.5);
+    return 64/5*eta*Math.pow(x, 5)*s;
+  }
+  function formaOnda(m1, m2, chi, dist, z, mfCat){
+    if (z == null) z = redshift(dist);
+    if (m2 > m1) [m1, m2] = [m2, m1];
+    const M = m1 + m2, eta = m1*m2/(M*M), Mz = M*(1 + z), ts = Mz*MTSUN, amp0 = Mz*MRSUN/(dist*MPC);
+    let [frac, af] = remanente(m1, m2, chi);
+    if (mfCat && mfCat < M) frac = mfCat/M;   // (en GW170817 la mediana del catálogo supera m1 + m2)
+    const [wmf, taumf] = qnm(af);
+    const wq = wmf/frac, tau = taumf*frac, gam = 1/tau, omq = wq/2, gamf = C_FREC*gam;
+    // empalme de la aproximación con la fusión (BOB): igualar frecuencia y derivada
+    let emp = null;
+    for (const xj of [0.20, 0.18, 0.22, 0.16, 0.24, 0.14, 0.12]){
+      const xdj = xdot(xj, eta, chi); if (!(xdj > 0)) continue;
+      const om0 = Math.pow(xj, 1.5), dom0 = 1.5*Math.sqrt(xj)*xdj; if (om0 >= omq) continue;
+      const resto = u => (omq**4 - om0**4)/(1 - Math.tanh(u))*gamf/(Math.cosh(u)**2)/(4*om0**3) - dom0;
+      const U = k => -15 + 14.99*k/1499;
+      let found = -1, prev = resto(U(0));
+      for (let k = 1; k < 1500; k++){ const r = resto(U(k)); if (Math.sign(r) !== Math.sign(prev)) found = k; prev = r; }
+      if (found > 0){
+        let a = U(found - 1), b = U(found), fa = resto(a);
+        for (let it = 0; it < 100; it++){ const m = 0.5*(a + b), fm = resto(m); if (Math.sign(fm) === Math.sign(fa)){ a = m; fa = fm; } else b = m; }
+        const u = 0.5*(a + b);
+        emp = {xj, u, k:(omq**4 - om0**4)/(1 - Math.tanh(u))};
+        break;
+      }
+    }
+    if (!emp) throw new Error('No se pudo empalmar la aproximación con la fusión para estos parámetros.');
+    const {xj, u, k} = emp, omj = Math.pow(xj, 1.5);
+    const x5 = Math.pow(Math.PI*ts*5, 2/3);   // 5 Hz, como el programa de escritorio
+    // basta con empezar unas pocas decenas de órbitas antes (estimación newtoniana: φ_orb = x^(−5/2)/(32η))
+    for (const norb of [25, 50, 100, 0]){
+      const xs0 = norb ? Math.max(x5, Math.pow(32*eta*2*Math.PI*norb, -0.4)) : x5;
+      const w = construir(Math.min(xs0, 0.5*xj));
+      let ipk = 0; for (let i = 1; i < w.amp.length; i++) if (w.amp[i] > w.amp[ipk]) ipk = i;
+      if ((w.fase[ipk] - w.fase[0])/2 >= 2*Math.PI*(ORBITAS + 0.5) || !norb) return w;
+    }
+
+    function construir(x0){
+      const NX = 100000, l0 = Math.log(x0), l1 = Math.log(xj);
+      const xs = new Float64Array(NX), tx = new Float64Array(NX);
+      let dprev = 0;
+      for (let i = 0; i < NX; i++){
+        const x = i === NX - 1 ? xj : Math.exp(l0 + (l1 - l0)*i/(NX - 1)), d = 1/xdot(x, eta, chi);
+        xs[i] = x; if (i) tx[i] = tx[i-1] + 0.5*(d + dprev)*(x - xs[i-1]); dprev = d;
+      }
+      const tj = tx[NX-1], dt = 1/(FS*ts), ni = Math.ceil(tj/dt);
+      const tp = tj - u/gamf, sb = ni*dt, nb = Math.max(0, Math.ceil((tp + 40*tau - sb)/dt)), N = ni + nb;
+      const t = new Float64Array(N), om = new Float64Array(N);
+      let p = 0;
+      for (let i = 0; i < ni; i++){
+        const ti = i*dt; t[i] = ti;
+        while (p < NX - 2 && tx[p+1] < ti) p++;
+        const x = xs[p] + (ti - tx[p])/(tx[p+1] - tx[p])*(xs[p+1] - xs[p]);
+        om[i] = Math.pow(x, 1.5);
+      }
+      const th0 = Math.tanh(u);
+      for (let j = 0; j < nb; j++){ const ti = sb + j*dt; t[ni + j] = ti; om[ni + j] = Math.pow(omj**4 + k*(Math.tanh(gamf*(ti - tp)) - th0), 0.25); }
+      const fase = new Float64Array(N);
+      for (let i = 1; i < N; i++) fase[i] = fase[i-1] + (om[i] + om[i-1])*dt;   // 2 ∫ Ω dt
+      // amplitud: post-newtoniana, Hermite hasta el máximo de la relatividad numérica y BOB después
+      const apn = i => 4*eta*amp0*Math.pow(om[i], 2/3);
+      const amp = new Float64Array(N);
+      for (let i = 0; i < N; i++) amp[i] = apn(i);
+      let ipk = ni; while (ipk < N && om[ipk] < 0.646*omq) ipk++;
+      ipk = Math.min(Math.max(ipk, ni + 2), N - 2);
+      const apk = Math.max(0.984*eta*amp0*(1 + 0.2*chi), apn(ni - 1)*1.05);
+      const T0 = t[ni-1], T1 = t[ipk], L = T1 - T0, a0 = apn(ni - 1), d0 = (apn(ni - 1) - apn(ni - 2))/dt;
+      for (let i = ni; i <= ipk; i++){ const s = (t[i] - T0)/L; amp[i] = (2*s**3 - 3*s*s + 1)*a0 + (s**3 - 2*s*s + s)*L*d0 + (-2*s**3 + 3*s*s)*apk; }
+      const g0 = 1/(Math.cosh(gam*(t[ipk] - tp))*om[ipk]**2);
+      for (let i = ipk; i < N; i++) amp[i] = apk*(1/(Math.cosh(gam*(t[i] - tp))*om[i]**2))/g0;
+      let ip = 0; for (let i = 1; i < N; i++) if (amp[i] > amp[ip]) ip = i;
+      const tt = new Float64Array(N), f = new Float64Array(N);
+      for (let i = 0; i < N; i++){ tt[i] = (t[i] - t[ip])*ts; f[i] = om[i]/(Math.PI*ts); }
+      return {t:tt, fase, f, amp, ts, t_empalme:(tj - t[ip])*ts, m1, m2, chi, dist, z, eta,
+              mf:frac*M, af, fqnm:wq/(2*Math.PI*ts), tauq:tau*ts, erad:(1 - frac)*M};
+    }
+  }
+
+  /* ---------- preparación de la animación (animacion_fusion.preparar) ---------- */
+  function preparar(w){
+    const {t, f, fase, amp} = w, n = t.length;
+    let ipk = 0; for (let i = 1; i < n; i++) if (amp[i] > amp[ipk]) ipk = i;
+    const obj = fase[ipk] - 4*Math.PI*ORBITAS;   // fase de la onda = 2 × fase orbital
+    let i0 = 0; while (i0 < n && fase[i0] < obj) i0++;
+    let tfin = 5*w.tauq;
+    if (S.paneles !== 'graficas'){   // con la malla, hasta que el último frente de ondas ha salido de ella
+      const r0km = Math.pow(Math.PI*w.ts*f[i0], -2/3)*(w.m1 + w.m2)*KM;
+      tfin = Math.max(tfin, 1.15*5*r0km/C_KM + 5*w.tauq);
+    }
+    const i1 = Math.min(searchsorted(t, tfin), n - 1), N = i1 - i0;
+    const D = {n:N, t:t.slice(i0, i1), f:f.slice(i0, i1), fase:fase.slice(i0, i1), amp:amp.slice(i0, i1)};
+    const M = w.m1 + w.m2, apk = amp[ipk];
+    D.tau = new Float64Array(N); D.r = new Float64Array(N); D.v = new Float64Array(N); D.lent = new Float64Array(N);
+    let acc = 0;
+    for (let i = 0; i < N; i++){
+      const df = i ? D.fase[i] - D.fase[i-1] : 0;
+      acc += df*(1 + 2*Math.pow(D.amp[i]/apk, 3));
+      D.tau[i] = acc/(4*Math.PI)*RITMO;
+      const om = Math.PI*w.ts*D.f[i];
+      D.r[i] = Math.pow(om, -2/3)*M*KM;
+      D.v[i] = Math.sqrt(clip(Math.pow(om, 2/3), 0, 1));
+    }
+    for (let i = 0; i < N; i++){
+      const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1);
+      D.lent[i] = (D.tau[b] - D.tau[a])/(D.t[b] - D.t[a]);   // 1 / (dt/dτ)
+    }
+    D.dur = D.tau[N-1];
+    const chi = clip(w.chi, -0.99, 0.99), kerr = 1 + Math.sqrt(1 - chi*chi);
+    D.rh1 = w.m1*kerr*KM; D.rh2 = w.m2*kerr*KM; D.rhf = w.mf*(1 + Math.sqrt(1 - w.af*w.af))*KM;
+    D.amp_pk = apk; D.M = M;
+    let ia = 0;
+    for (let i = 0; i < N; i++) if (D.amp[i] > D.amp[ia]) ia = i;
+    D.i_pk = ia;
+    // transición de la fusión a la oscilación final
+    const rsum = M*kerr*KM;
+    let ta = null; for (let i = 0; i < N; i++){ if (D.t[i] >= 0) break; if (D.r[i] <= 1.5*rsum){ ta = D.t[i]; break; } }
+    D.t_a = Math.min(ta === null ? -2*w.tauq : ta, -1.5*w.tauq);
+    D.t_b = 3*w.tauq;
+    const r0 = D.r[0];
+    D.d_camara = (0.45*r0)**2/(4*M*KM);   // anillo de Einstein del total ~ 0,45 r0
+    D.lado_cielo = 3*r0;
+    D.R_malla = 5*r0;
+    const prof = 2*Math.sqrt(2*M*KM*2*D.R_malla);
+    D.z_min = -1.25*prof; D.z_max = 0.35*prof; D.z_onda = 0.18*prof;
+    return D;
+  }
+
+  /* ---------- sonido: la onda al ritmo de la animación ---------- */
+  let AC = null, src = null, buf = null, t0a = 0;
+  function crearSonido(){
+    const D = S.D, n = Math.floor((D.dur + PAUSA)*FS_AUDIO), b = AC.createBuffer(1, n, FS_AUDIO), x = b.getChannelData(0);
+    let ph = 0, mx = 1e-12, j = 0;
+    for (let i = 0; i < n; i++){
+      const tau = i/FS_AUDIO;
+      while (j < D.n - 2 && D.tau[j+1] < tau) j++;
+      let fa = 0, a = 0;
+      if (tau <= D.tau[D.n-1]){ const s = clip((tau - D.tau[j])/(D.tau[j+1] - D.tau[j] || 1), 0, 1); fa = D.f[j] + s*(D.f[j+1] - D.f[j]); a = (D.amp[j] + s*(D.amp[j+1] - D.amp[j]))/D.amp_pk; }
+      a = Math.pow(Math.max(a, 0), 0.6)*Math.min(1, tau/0.3);   // comprime el contraste para que se oiga el principio
+      ph += 2*Math.PI*fa*Math.pow(2, OCTAVAS)/FS_AUDIO;
+      x[i] = a*Math.sin(ph); mx = Math.max(mx, Math.abs(x[i]));
+    }
+    for (let i = 0; i < n; i++) x[i] *= 0.85/mx;
+    return b;
+  }
+  function startAudio(off){
+    if (!S.sonido || !S.D) return;
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+      if (!buf) buf = crearSonido();
+      if (off >= buf.duration) return;
+      src = AC.createBufferSource(); src.buffer = buf; src.connect(AC.destination); src.start(0, off);
+      t0a = AC.currentTime - off;
+    } catch(e){ src = null; }
+  }
+  function stopAudio(){ if (src){ try { src.stop(); } catch(e){} src.disconnect(); src = null; } }
+
+  /* ---------- efectos (ondas_efectos.py) ---------- */
+  // cielo de fondo para la lente: nebulosa tenue y 7000 estrellas de varios brillos y colores
+  const NT = 1024; let TEX = null;
+  function textura(){
+    const r = rng(7), n = NT, img = new Float32Array(n*n*3);
+    const ruido = g => {
+      const G = new Float32Array(g*g); for (let i = 0; i < g*g; i++) G[i] = r() + r() + r() - 1.5;
+      const o = new Float32Array(n*n), sm = v => v*v*(3 - 2*v); let lo = Infinity, hi = -Infinity;
+      for (let y = 0; y < n; y++){
+        const fy = y/n*g, iy = Math.floor(fy), uy = sm(fy - iy), y0 = iy % g, y1 = (iy + 1) % g;
+        for (let x = 0; x < n; x++){
+          const fxx = x/n*g, ix = Math.floor(fxx), ux = sm(fxx - ix), x0 = ix % g, x1 = (ix + 1) % g;
+          const v = (G[y0*g+x0]*(1-ux) + G[y0*g+x1]*ux)*(1-uy) + (G[y1*g+x0]*(1-ux) + G[y1*g+x1]*ux)*uy;
+          o[y*n+x] = v; if (v < lo) lo = v; if (v > hi) hi = v;
+        }
+      }
+      for (let i = 0; i < n*n; i++) o[i] = (o[i] - lo)/(hi - lo);
+      return o;
+    };
+    const neb = ruido(12), neb2 = ruido(40);
+    for (let i = 0; i < n*n; i++){ img[3*i] = 0.22*neb[i]*neb2[i]; img[3*i+1] = 0.06 + 0.06*neb2[i]; img[3*i+2] = 0.26*(1 - neb[i])*neb2[i]; }
+    const K = []; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) K.push([dx, dy, 9*Math.exp(-(dx*dx + dy*dy)/2.42)/(2*Math.PI*1.21)]);
+    for (let s = 0; s < 7000; s++){
+      const x = Math.floor(r()*n), y = Math.floor(r()*n), b = (Math.pow(1 - r(), -1/2.2) - 1)*0.35 + 0.15, c = [1, 0.8 + 0.2*r(), 0.7 + 0.3*r()];
+      for (const [dx, dy, w] of K){ const j = 3*(((y + dy + n) % n)*n + ((x + dx + n) % n)); img[j] += c[0]*b*w; img[j+1] += c[1]*b*w; img[j+2] += c[2]*b*w; }
+    }
+    for (let i = 0; i < img.length; i++) img[i] = Math.min(1, img[i]);
+    return img;
+  }
+  const lcv = document.createElement('canvas'), lcx = lcv.getContext('2d');
+  function dibujarLente(D, lentes, hw, hh, W, H){   // ecuación de la lente fina con varias lentes puntuales
+    if (!TEX) TEX = textura();
+    const nh = Math.round(Math.min(300, H*0.6)), nw = Math.max(2, Math.round(nh*W/H));
+    if (lcv.width !== nw || lcv.height !== nh){ lcv.width = nw; lcv.height = nh; }
+    const im = lcx.createImageData(nw, nh), px = im.data, lado = D.lado_cielo, dc = D.d_camara;
+    for (let j = 0; j < nh; j++){
+      const Y = hh - (j + 0.5)*2*hh/nh;
+      for (let i = 0; i < nw; i++){
+        const X = -hw + (i + 0.5)*2*hw/nw, o = 4*(j*nw + i);
+        let bx = X, by = Y, sombra = false;
+        for (const l of lentes){
+          const dx = X - l[0], dy = Y - l[1], r2 = dx*dx + dy*dy + 1e-9, re2 = 4*l[2]*dc;
+          bx -= re2*dx/r2; by -= re2*dy/r2;
+          if (r2 < l[3]*l[3]) sombra = true;
+        }
+        px[o+3] = 255;
+        if (sombra || !isFinite(bx) || !isFinite(by)){ px[o] = px[o+1] = px[o+2] = 0; continue; }
+        const u = (bx/lado + 0.5)*NT, v = (by/lado + 0.5)*NT, iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv;
+        const a0 = ((iu % NT) + NT) % NT, a1 = (a0 + 1) % NT, b0 = ((iv % NT) + NT) % NT, b1 = (b0 + 1) % NT;
+        const p00 = 3*(b0*NT + a0), p01 = 3*(b0*NT + a1), p10 = 3*(b1*NT + a0), p11 = 3*(b1*NT + a1);
+        for (let c = 0; c < 3; c++) px[o+c] = 255*((TEX[p00+c]*(1-fu) + TEX[p01+c]*fu)*(1-fv) + (TEX[p10+c]*(1-fu) + TEX[p11+c]*fu)*fv);
+      }
+    }
+    lcx.putImageData(im, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(lcv, 0, 0, W, H);
+  }
+  // haz de rayos paralelos: fuerza −3 m h² r̂/r⁴ (geodésicas de Schwarzschild); captura si r < 2m
+  function rayos(lentes, hw, hh){
+    const n = 23, pasos = 900, L = Math.min(hw, hh), mmin = Math.min(...lentes.map(l => l[2])), paths = [], capt = [];
+    for (let q = 0; q < n; q++){
+      let px = -1.05*hw, py = -0.92*hh + 1.84*hh*q/(n - 1), vx = 1, vy = 0;
+      const path = [[px, py]];
+      for (let k = 0; k < pasos; k++){
+        let ax = 0, ay = 0, dmin = Infinity, dentro = false;
+        for (const [xi, yi, m] of lentes){
+          const rx = px - xi, ry = py - yi, r = Math.hypot(rx, ry), h = Math.abs(rx*vy - ry*vx), f = 3*m*h*h/r**5;
+          ax -= f*rx; ay -= f*ry; dmin = Math.min(dmin, r/m);
+          if (r < 2*m) dentro = true;
+        }
+        if (dentro){ capt.push([px, py]); break; }
+        const dt = clip(0.04*dmin*mmin, 0.002*L, 0.02*L)/Math.hypot(vx, vy);
+        vx += ax*dt; vy += ay*dt; px += vx*dt; py += vy*dt;
+        path.push([px, py]);
+        if (Math.abs(px) > 1.3*hw || Math.abs(py) > 1.3*hh) break;
+      }
+      paths.push(path);
+    }
+    return {paths, capt};
+  }
+
+  /* ---------- escena ---------- */
+  const R0 = rng(3), FONDO = Array.from({length:900}, () => [2*R0() - 1, 2*R0() - 1, 0.1 + 2.1*R0()]);
+  const proyectar = (x, y, inc) => [x, y*Math.cos(inc), y*Math.sin(inc)];   // al cielo de la cámara (+ profundidad)
+  function incActual(){
+    if (S.giro && !S.manual && S.D) return S.inc0 + (GIRO_INC - S.inc0)*suave(S.tau/Math.max(S.D.dur, 1e-6));
+    return S.inc0;
+  }
+  function envolvente(P){   // envolvente convexa (cadena monótona)
+    P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0])*(b[1] - o[1]) - (a[1] - o[1])*(b[0] - o[0]), lo = [], up = [];
+    for (const p of P){ while (lo.length >= 2 && cr(lo[lo.length-2], lo[lo.length-1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = P.length - 1; i >= 0; i--){ const p = P[i]; while (up.length >= 2 && cr(up[up.length-2], up[up.length-1], p) <= 0) up.pop(); up.push(p); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
+  function nfmt(x, d){ return x.toLocaleString('es-ES', {minimumFractionDigits:d, maximumFractionDigits:d}); }
+
+  function render(){
+    fitCanvas(cv);
+    const W = cv.width, H = cv.height, k = DPR(), w = S.W, D = S.D;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (!D){ hud.innerHTML = ''; return; }
+    const tau = Math.min(S.tau, D.dur), incDeg = incActual(), inc = incDeg*Math.PI/180;
+    const t = interp(tau, D.tau, D.t), i = Math.min(searchsorted(D.tau, tau), D.n - 1);
+    const faseOrb = interp(tau, D.tau, D.fase)/2, r = interp(tau, D.tau, D.r);
+    const m1 = w.m1, m2 = w.m2, M = D.M, mf = w.mf;
+    // beta: 0 = dos agujeros negros, 1 = el agujero negro final (transición gradual)
+    const beta = suave((t - D.t_a)/(D.t_b - D.t_a)), fus = beta >= 0.999, kk = 1 - beta;
+    const c0 = Math.cos(faseOrb), s0 = Math.sin(faseOrb);
+    const q1 = [c0*r*m2/M*kk, s0*r*m2/M*kk], q2 = [-c0*r*m1/M*kk, -s0*r*m1/M*kk];
+    const rh1 = D.rh1 + beta*(D.rhf - D.rh1), rh2 = D.rh2 + beta*(D.rhf - D.rh2);
+    const lentesPlano = fus ? [[0, 0, mf*KM]] : [[q1[0], q1[1], (m1*kk + mf*m1/M*beta)*KM], [q2[0], q2[1], (m2*kk + mf*m2/M*beta)*KM]];
+    // cámara: se acerca de forma continua
+    const Lbin = 1.25*r*m2/M + 2.6*D.rh1;
+    let Lfin = 4*D.rhf;
+    if (S.lente || S.rayos) Lfin = Math.max(Lfin, 1.9*3*Math.sqrt(3)*mf*KM);
+    const L = Math.max(Lbin*(1 - beta) + Lfin*beta, Lfin);
+    const s = Math.min(W, H)/(2*L), cx = W/2, cy = H/2, hw = W/(2*s), hh = H/(2*s);
+    const X = x => cx + x*s, Y = y => cy - y*s;
+    const P1 = proyectar(q1[0], q1[1], inc), P2 = proyectar(q2[0], q2[1], inc);
+    const sombras = fus ? [3*Math.sqrt(3)*mf*KM] : [3*Math.sqrt(3)*(m1*kk + mf*beta)*KM, 3*Math.sqrt(3)*(m2*kk + mf*beta)*KM];
+    const lentesCielo = lentesPlano.map((l, j) => { const p = proyectar(l[0], l[1], inc); return [p[0], p[1], l[2], sombras[j]]; });
+
+    // fondo
+    if (S.lente) dibujarLente(D, lentesCielo, hw, hh, W, H);
+    else {
+      const rmax = D.r[0]*1.6; ctx.fillStyle = 'rgba(255,255,255,.55)';
+      for (const f of FONDO){
+        const x = X(f[0]*rmax), y = Y(f[1]*rmax); if (x < -3 || x > W + 3 || y < -3 || y > H + 3) continue;
+        ctx.beginPath(); ctx.arc(x, y, Math.max(0.4, 0.55*Math.sqrt(f[2]))*k, 0, 2*Math.PI); ctx.fill();
+      }
+    }
+    const circ = (x, y, rr, fill, stroke, lw, alpha) => {
+      ctx.globalAlpha = alpha; ctx.beginPath(); ctx.arc(X(x), Y(y), Math.max(rr*s, 0.5), 0, 2*Math.PI);
+      if (fill){ ctx.fillStyle = fill; ctx.fill(); } if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = lw*k; ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    };
+    const poly = (P, fill, stroke, lw, alpha) => {
+      ctx.globalAlpha = alpha; ctx.beginPath(); P.forEach((p, j) => j ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath();
+      if (fill){ ctx.fillStyle = fill; ctx.fill(); } if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = lw*k; ctx.lineJoin = 'round'; ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    };
+    // halos
+    if (!S.lente){
+      if (!fus){ circ(P1[0], P1[1], D.rh1*1.9, '#f0a040', null, 0, 0.10); circ(P2[0], P2[1], D.rh2*1.9, '#f0a040', null, 0, 0.10); }
+      if (beta > 0.6 || fus) circ(0, 0, D.rhf*2, '#f0a040', null, 0, 0.12);
+    }
+    // rayos
+    let capt = [];
+    if (S.rayos){
+      const R = rayos(lentesPlano, hw, hh);
+      ctx.strokeStyle = 'rgba(255,213,79,.85)'; ctx.lineWidth = 0.9*k; ctx.beginPath();
+      for (const path of R.paths) path.forEach((p, j) => { const q = proyectar(p[0], p[1], inc); j ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1])); });
+      ctx.stroke();
+      capt = R.capt;
+    }
+    if (!fus){
+      // estelas: la última media órbita, que se desvanecen al fundirse
+      const j0 = Math.max(0, searchsorted(D.tau, tau - RITMO*0.6));
+      for (const [col, sg, mm] of [['#5dade2', 1, m2], ['#ec7063', -1, m1]]){
+        ctx.globalAlpha = 0.6*(1 - beta); ctx.strokeStyle = col; ctx.lineWidth = k; ctx.beginPath();
+        for (let j = j0; j <= i; j++){ const fo = D.fase[j]/2, rr = D.r[j]*mm/M*sg, q = proyectar(Math.cos(fo)*rr, Math.sin(fo)*rr, inc); j > j0 ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1])); }
+        ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      // horizonte común que aparece a lo largo de la transición
+      if (beta > 0.02){
+        const pts = []; for (let j = 0; j < 40; j++){ const a = 2*Math.PI*j/40; pts.push([P1[0] + rh1*Math.cos(a), P1[1] + rh1*Math.sin(a)], [P2[0] + rh2*Math.cos(a), P2[1] + rh2*Math.sin(a)]); }
+        poly(envolvente(pts), '#000', '#f5b041', 1.4, Math.min(1, 2.5*beta));
+      }
+      const hz = [[P1, rh1], [P2, rh2]];
+      if (P1[2] >= P2[2]) hz.reverse();   // el de delante, al final
+      for (const [P, rr] of hz) circ(P[0], P[1], rr, '#000', '#f5b041', 1.4, 1);
+    }
+    // agujero negro final: aparece y vibra con el modo cuasinormal (deformación cuadrupolar en el plano de la órbita)
+    if (beta > 0.6 || fus){
+      const eps = 0.30*beta*interp(t, D.t, D.amp)/D.amp_pk, q11 = Math.cos(2*faseOrb), q12 = Math.sin(2*faseOrb), ci = Math.cos(inc), P = [];
+      for (let j = 0; j < 90; j++){
+        const ps = 2*Math.PI*j/90, cp = Math.cos(ps), sp = Math.sin(ps);
+        const rr = D.rhf*(1 + eps*(cp*cp*q11 + 2*cp*sp*ci*q12 - sp*sp*ci*ci*q11));
+        P.push([rr*cp, rr*sp]);
+      }
+      poly(P, '#000', '#f5b041', 1.8, fus ? 1 : Math.min(1, (beta - 0.6)/0.4));
+    }
+    // resplandor que se expande desde el máximo
+    if (t > 0){
+      const td = t/Math.max(w.tauq, 1e-9);
+      circ(0, 0, D.rhf*(1 + 0.5*td), null, '#fff', 2, 0.35*Math.exp(-td/3)*Math.min(1, td));
+    }
+    if (capt.length){
+      ctx.fillStyle = '#ff7043';
+      for (const p of capt){ const q = proyectar(p[0], p[1], inc); ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), 2*k, 0, 2*Math.PI); ctx.fill(); }
+    }
+    // fase
+    const fase = t < w.t_empalme ? 'APROXIMACIÓN' : t < 0 ? 'FUSIÓN' : 'OSCILACIÓN FINAL';
+    ctx.font = `600 ${14*k}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillStyle = 'rgba(6,8,15,.6)'; const tw = ctx.measureText(fase).width; ctx.fillRect(W/2 - tw/2 - 8*k, H - 34*k, tw + 16*k, 24*k);
+    ctx.fillStyle = '#fff'; ctx.fillText(fase, W/2, H - 14*k);
+
+    // datos del momento
+    const lent = interp(tau, D.tau, D.lent);
+    const L1 = [t < 0 ? `tiempo hasta el máximo  ${nfmt(-t*1e3, 1)} ms` : `tiempo tras el máximo   ${nfmt(t*1e3, 1)} ms`,
+                `cámara lenta            ${nfmt(lent, 0)} ×`, `frecuencia de la onda   ${nfmt(D.f[i], 0)} Hz`];
+    if (beta < 0.5) L1.push(`separación              ${nfmt(r, 0)} km`, `velocidad orbital       ${nfmt(D.v[i], 2)} c`,
+                            `órbitas hasta el máximo ${nfmt(Math.max(0, (D.fase[D.i_pk] - D.fase[i])/(4*Math.PI)), 1)}`);
+    else L1.push(`agujero negro final     ${nfmt(mf, 1)} M☉`, `espín final             ${nfmt(w.af, 2)}`, `energía radiada         ${nfmt(w.erad, 2)} M☉c²`);
+    L1.push(`cuadro de ${nfmt(2*L*Math.max(W, H)/Math.min(W, H), 0)} × ${nfmt(2*L, 0)} km · inclinación ${nfmt(incDeg, 0)}°`);
+    hud.innerHTML = `<span class="gwtit"><b>${S.nombre}</b>: ${nfmt(m1, 1)} + ${nfmt(m2, 1)} M☉ (χ<sub>eff</sub> = ${nfmt(w.chi, 2)}, a ${nfmt(w.dist, 0)} Mpc)<br></span>` +
+                    L1.map(x => x.replace(/ {2,}/g, m => '&nbsp;'.repeat(m.length))).join('<br>');
+
+    if (S.paneles !== 'malla') graficas(t, i, incDeg);
+    if (S.paneles !== 'graficas') malla(t, lentesPlano, beta > 0.5);
+    const ts = $('#gw-time'); if (document.activeElement !== ts){ ts.value = Math.round(1000*tau/D.dur); }
+    $('#gw-time-v').textContent = nfmt(tau, 1) + ' s de ' + nfmt(D.dur, 1);
+    if (S.giro && !S.manual){ $('#gw-inc').value = Math.round(incDeg); $('#gw-inc-v').textContent = nfmt(incDeg, 0) + '°'; }
+  }
+
+  /* ---------- gráficas ---------- */
+  function paso(span, n){ const raw = span/n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw/p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10)*p; }
+  function grafica(c, cvs, o){
+    fitCanvas(cvs);
+    const W = cvs.width, H = cvs.height, k = DPR(), ml = 40*k, mr = 8*k, mt = 6*k, mb = 20*k;
+    c.clearRect(0, 0, W, H); c.fillStyle = '#14171f'; c.fillRect(ml, mt, W - ml - mr, H - mt - mb);
+    const fy = v => o.log ? Math.log10(v) : v;
+    const X = x => ml + (x - o.x0)/(o.x1 - o.x0)*(W - ml - mr), Y = y => mt + (1 - (fy(y) - fy(o.y0))/(fy(o.y1) - fy(o.y0)))*(H - mt - mb);
+    c.font = `${10*k}px ${FONT}`; c.fillStyle = '#8c95aa'; c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = k;
+    const st = paso(o.x1 - o.x0, 5); c.textAlign = 'center'; c.textBaseline = 'top';
+    for (let v = Math.ceil(o.x0/st)*st; v <= o.x1 + 1e-9; v += st){ const x = X(v); c.beginPath(); c.moveTo(x, mt); c.lineTo(x, H - mb); c.stroke(); c.fillText(v.toLocaleString('es-ES', {maximumFractionDigits:2}), x, H - mb + 4*k); }
+    c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (const [v, lab] of o.yt){ if (v < o.y0 || v > o.y1) continue; const y = Y(v); c.beginPath(); c.moveTo(ml, y); c.lineTo(W - mr, y); c.stroke(); c.fillText(lab, ml - 4*k, y); }
+    c.save(); c.beginPath(); c.rect(ml, mt, W - ml - mr, H - mt - mb); c.clip();
+    const line = (xs, ys, n, col, lw, dash) => {
+      if (n < 2) return; c.strokeStyle = col; c.lineWidth = lw*k; c.setLineDash(dash || []); c.beginPath();
+      const sp = Math.max(1, Math.floor(n/1500));
+      for (let j = 0; j < n; j += sp){ const x = X(xs[j]), y = Y(ys[j]); j ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.lineTo(X(xs[n-1]), Y(ys[n-1])); c.stroke(); c.setLineDash([]);
+    };
+    if (o.hl){ line([o.x0, o.x1], [o.hl.y, o.hl.y], 2, o.hl.col, 1, [5*k, 4*k]); c.fillStyle = o.hl.col; c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillText(o.hl.lab, ml + 4*k, Y(o.hl.y) - 2*k); }
+    line(o.xs, o.fondo, o.xs.length, '#555', 0.8);
+    line(o.xs, o.ys, o.n, o.col, 1.5);
+    if (o.cur !== undefined){ c.strokeStyle = '#f5b041'; c.lineWidth = k; c.beginPath(); c.moveTo(X(o.cur), mt); c.lineTo(X(o.cur), H - mb); c.stroke(); }
+    if (o.pt){ c.fillStyle = '#f5b041'; c.beginPath(); c.arc(X(o.pt[0]), Y(o.pt[1]), 3.5*k, 0, 2*Math.PI); c.fill(); }
+    c.restore();
+  }
+  function graficas(t, i, incDeg){
+    const D = S.D, w = S.W, ir = Math.round(incDeg*10)/10;
+    if (!D.tms){ D.tms = Float64Array.from(D.t, x => x*1e3); }
+    const e = Math.floor(Math.log10(D.amp_pk)), sc = Math.pow(10, e), lim = 1.15*D.amp_pk, st = paso(2*lim/sc, 4)*sc, yt = [];
+    if (S.hpInc !== ir || !S.hp){
+      S.hpInc = ir; const ci = Math.cos(ir*Math.PI/180), g = (1 + ci*ci)/2;
+      S.hp = Float64Array.from(D.amp, (a, j) => a*g*Math.cos(D.fase[j]));
+      $('#gw-h-title').innerHTML = `Onda en la dirección de la cámara: h<sub>+</sub> en unidades de 10${sup(e)} (inclinación ${nfmt(ir, 0)}°)`;
+    }
+    for (let v = -Math.floor(lim/st)*st; v <= lim; v += st) yt.push([v, (v/sc).toLocaleString('es-ES', {maximumFractionDigits:2})]);
+    grafica(cxH, cvH, {x0:D.tms[0], x1:D.tms[D.n-1], y0:-lim, y1:lim, yt, xs:D.tms, fondo:S.hp, ys:S.hp, n:i + 1, col:'#5dade2', cur:t*1e3});
+    const f0 = D.f[0]*0.8, f1 = w.fqnm*1.5, ft = [];
+    for (let p = Math.floor(Math.log10(f0)); p <= Math.ceil(Math.log10(f1)); p++) for (const m of [1, 2, 5]) ft.push([m*Math.pow(10, p), (m*Math.pow(10, p)).toLocaleString('es-ES')]);
+    grafica(cxF, cvF, {x0:D.tms[0], x1:D.tms[D.n-1], y0:f0, y1:f1, log:true, yt:ft, xs:D.tms, fondo:D.f, ys:D.f, n:i + 1, col:'#ec7063',
+                       pt:[t*1e3, D.f[i]], hl:{y:w.fqnm, col:'#af7ac5', lab:`modo cuasinormal ${nfmt(w.fqnm, 0)} Hz`}});
+  }
+
+  /* ---------- malla del espacio (superficies de Flamm + ondas en tiempo retardado) ---------- */
+  function malla(t, lentes, fusionado){
+    fitCanvas(cvM);
+    const W = cvM.width, H = cvM.height, k = DPR(), D = S.D, R = D.R_malla;
+    cxM.fillStyle = '#0b0d12'; cxM.fillRect(0, 0, W, H);
+    const nr = 30, nt = 64;
+    const zL = (x, y) => { let z = 0; for (const l of lentes){ const rs = 2*l[2], dd = Math.max(Math.hypot(x - l[0], y - l[1]), rs); z += 2*Math.sqrt(rs*(dd - rs)) - 2*Math.sqrt(rs*2*R); } return z; };
+    const onda = (Rr, TH) => {
+      const tr = t - Rr/C_KM;
+      const fa = tr < D.t[0] ? D.fase[0] + 2*Math.PI*D.f[0]*(tr - D.t[0]) : interp(tr, D.t, D.fase);
+      const a = interp(tr, D.t, D.amp, D.amp[0], 0)/D.amp_pk;
+      return D.z_onda*Math.sqrt(Math.max(a, 0))*Math.cos(fa - 2*TH)*clip(Rr/(3*D.r[0]), 0, 1)/Math.sqrt(1 + Rr/R);
+    };
+    const az = S.azm*Math.PI/180, el = S.elev*Math.PI/180, zm = (D.z_min + D.z_max)/2, zs = D.z_max - D.z_min;
+    const rx = [-Math.sin(az), Math.cos(az)], uy = [-Math.sin(el)*Math.cos(az), -Math.sin(el)*Math.sin(az), Math.cos(el)];
+    const sc = Math.min(W/2.9, H/1.75), ox = W/2, oy = H*0.5;
+    const pr = (x, y, z) => { const a = x/R, b = y/R, c = (z - zm)/zs; return [ox + sc*(a*rx[0] + b*rx[1]), oy - sc*(a*uy[0] + b*uy[1] + c*uy[2])]; };
+    const G = [];
+    for (let b = 0; b < nt; b++){
+      const th = 2*Math.PI*b/(nt - 1), row = [];
+      for (let a = 0; a < nr; a++){ const rr = R*Math.pow(a/(nr - 1), 1.6), x = rr*Math.cos(th), y = rr*Math.sin(th); row.push(pr(x, y, zL(x, y) + onda(rr, th))); }
+      G.push(row);
+    }
+    cxM.strokeStyle = 'rgba(93,173,226,.75)'; cxM.lineWidth = 0.6*k; cxM.beginPath();
+    for (let b = 0; b < nt; b++) for (let a = 0; a < nr; a++){ const p = G[b][a]; a ? cxM.lineTo(p[0], p[1]) : cxM.moveTo(p[0], p[1]); }
+    for (let a = 0; a < nr; a++) for (let b = 0; b < nt; b++){ const p = G[b][a]; b ? cxM.lineTo(p[0], p[1]) : cxM.moveTo(p[0], p[1]); }
+    cxM.stroke();
+    const zp = Math.min(zL(0, 0), zL(R, 0));
+    for (const l of lentes){ const p = pr(l[0], l[1], zp); cxM.beginPath(); cxM.arc(p[0], p[1], (fusionado ? 4 : 3)*k, 0, 2*Math.PI); cxM.fillStyle = '#000'; cxM.fill(); cxM.strokeStyle = '#f5b041'; cxM.lineWidth = 1.2*k; cxM.stroke(); }
+  }
+
+  /* ---------- cálculo y valores ---------- */
+  function valores(){
+    const w = S.W, D = S.D, o = $('#gw-out'), nt = $('#gw-sys-note');
+    if (!w){ o.innerHTML = ''; nt.hidden = true; return; }
+    let lmax = 0; for (let i = 0; i < D.n; i++) lmax = Math.max(lmax, D.lent[i]);
+    const E = w.erad*1.98847e30*299792458**2;
+    o.innerHTML = [
+      ['Masas (en la fuente)', `${nfmt(w.m1, 1)} + ${nfmt(w.m2, 1)} M☉`],
+      ['Espín efectivo χ<sub>eff</sub>', nfmt(w.chi, 2)],
+      ['Distancia', `${sci(w.dist)} Mpc`], ['Redshift z', nfmt(w.z, 3)],
+      ['Agujero negro final', `${nfmt(w.mf, 1)} M☉`], ['Espín final', nfmt(w.af, 2)],
+      ['Energía radiada', `${nfmt(w.erad, 2)} M☉c²`], ['', `${sci(E)} J`],
+      ['Modo cuasinormal', `${nfmt(w.fqnm, 0)} Hz`], ['Amortiguamiento τ', `${sci(w.tauq*1e3)} ms`],
+      ['Separación inicial', `${nfmt(D.r[0], 0)} km`],
+      [`Tiempo real (${ORBITAS} órbitas y final)`, `${sci((D.t[D.n-1] - D.t[0])*1e3)} ms`],
+      ['Duración de la animación', `${nfmt(D.dur, 1)} s`],
+      ['Cámara lenta', `${nfmt(D.lent[0], 0)} × a ${nfmt(lmax, 0)} ×`],
+    ].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+    nt.textContent = 'Con estrellas de neutrones se dibujan como agujeros negros: sin mareas ni objeto final real.';
+    nt.hidden = !(w.m1 < 3);
+  }
+  function calcular(){
+    stopAudio(); buf = null;
+    try {
+      let m1, m2, chi, dist, z = null, mf = null;
+      if (S.modo === 'evento'){
+        const e = CAT.get(S.ev) || CAT.get('GW150914');
+        m1 = e[0]; m2 = e[1]; chi = e[2] ?? 0; dist = e[3] ?? 400; z = e[4] ?? null; mf = e[5] ?? null;
+        S.nombre = S.ev.replace(/_\d{6}$/, '');
+      } else {
+        m1 = Math.max(S.m1, S.m2); m2 = Math.min(S.m1, S.m2); chi = S.chi; dist = S.dist;
+        S.nombre = `${nfmt(m1, 0)} + ${nfmt(m2, 0)} M☉`;
+      }
+      S.W = formaOnda(m1, m2, clip(chi, -0.99, 0.99), dist, z, mf);
+      S.D = preparar(S.W); S.hp = null; note.hidden = true;
+    } catch(err){
+      S.W = S.D = null; note.innerHTML = '<b>No se puede simular este sistema.</b> ' + err.message; note.hidden = false;
+    }
+    S.tau = 0; S.manual = false; valores(); S.dirty = true;
+    if (S.play) startAudio(0);
+  }
+  const SUBM = (x, d) => nfmt(x, d) + ' M☉';
+  let timer = null;
+  const recalcular = () => { clearTimeout(timer); timer = setTimeout(calcular, 180); };
+
+  /* ---------- controles ---------- */
+  seg('gw-modo', v => { S.modo = v; $('#gw-ev-box').hidden = v !== 'evento'; $('#gw-custom').hidden = v === 'evento'; calcular(); });
+  $('#gw-ev').addEventListener('change', e => { S.ev = e.target.value; calcular(); });
+  range('gw-m1', v => { S.m1 = Math.pow(10, v); recalcular(); }, v => SUBM(Math.pow(10, v), Math.pow(10, v) < 10 ? 2 : 1));
+  range('gw-m2', v => { S.m2 = Math.pow(10, v); recalcular(); }, v => SUBM(Math.pow(10, v), Math.pow(10, v) < 10 ? 2 : 1));
+  range('gw-chi', v => { S.chi = v; recalcular(); }, v => nfmt(v, 2));
+  range('gw-dist', v => { S.dist = Math.pow(10, v); recalcular(); }, v => sci(Math.pow(10, v)) + ' Mpc');
+  const btnPlay = $('#gw-play');
+  const setPlay = on => { S.play = on; btnPlay.textContent = on ? 'Pausar' : 'Reproducir'; };
+  btnPlay.addEventListener('click', () => {
+    if (!S.D) return;
+    setPlay(!S.play);
+    if (S.play){ if (S.tau >= S.D.dur + PAUSA - 0.05) S.tau = 0; startAudio(S.tau); } else stopAudio();
+  });
+  $('#gw-restart').addEventListener('click', () => { S.tau = 0; S.manual = false; stopAudio(); if (S.play) startAudio(0); S.dirty = true; });
+  range('gw-time', v => { if (!S.D) return; S.tau = v/1000*S.D.dur; if (S.play){ stopAudio(); startAudio(S.tau); } S.dirty = true; }, () => '');
+  check('gw-snd', v => { S.sonido = v; if (!v) stopAudio(); else if (S.play) startAudio(S.tau); });
+  range('gw-inc', v => { S.inc0 = v; if (S.giro) S.manual = true; S.dirty = true; }, v => nfmt(v, 0) + '°');
+  check('gw-giro', v => { S.giro = v; S.manual = false; S.dirty = true; });
+  $('#gw-vista').addEventListener('click', () => { S.manual = false; S.elev = ELEV0; S.azm = AZ0; S.dirty = true; });
+  check('gw-lente', v => { S.lente = v; S.dirty = true; });
+  check('gw-rayos', v => { S.rayos = v; S.dirty = true; });
+  seg('gw-pan', v => {
+    S.paneles = v; $('#gw-charts').hidden = v === 'malla'; $('#gw-mesh-card').hidden = v === 'graficas';
+    if (S.W){ const fr = S.D ? S.tau/S.D.dur : 0; stopAudio(); buf = null; S.D = preparar(S.W); S.hp = null; S.tau = Math.min(fr, 1)*S.D.dur; valores(); if (S.play) startAudio(S.tau); }
+    S.dirty = true;
+  });
+  drag(cvM, (dx, dy) => { S.azm -= dx*0.4; S.elev = clip(S.elev + dy*0.4, -5, 90); S.dirty = true; });
+  calcular();
+
+  return {
+    frame(dt){
+      if (S.play && S.D){
+        if (src && AC && AC.state === 'running') S.tau = AC.currentTime - t0a; else S.tau += dt;
+        if (S.tau > S.D.dur + PAUSA){ S.tau = 0; S.manual = false; stopAudio(); startAudio(0); }
+        S.dirty = true;
+      }
+      if (S.dirty){ S.dirty = false; render(); }
+    },
+    resize(){ S.dirty = true; },
+    hide(){ if (S.play){ setPlay(false); stopAudio(); } }
+  };
+})();
+
+/* =====================================================================
    Navegación y bucle
    ===================================================================== */
-const MODS = {viaje:Viaje, objetos:Objetos, luz:Luz, agujero:Agujero};
+const MODS = {viaje:Viaje, objetos:Objetos, luz:Luz, agujero:Agujero, ondas:Ondas};
 /* ---------- pantalla completa: la API nativa si el navegador la permite; si no, el módulo ocupa toda la ventana ---------- */
 const ICON_EXP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const ICON_CMP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
@@ -2351,14 +3651,14 @@ function show(name){
   exitFs();
   active = name;
   $$('nav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
-  Object.keys(MODS).forEach(k => { $('#mod-'+k).hidden = k !== name; });
+  Object.keys(MODS).forEach(k => { $('#mod-'+k).hidden = k !== name; if (k !== name && MODS[k].hide) MODS[k].hide(); });
   MODS[name].resize();
 }
 $$('nav button').forEach(b => b.addEventListener('click', () => { try { history.replaceState(null, '', '#'+b.dataset.tab); } catch(e){} show(b.dataset.tab); }));
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 show((location.hash || '#viaje').slice(1));
 const ro = new ResizeObserver(() => MODS[active].resize());
-$$('.stage, .chartwrap').forEach(s => ro.observe(s));
+$$('.stage, .chartwrap, .meshwrap').forEach(s => ro.observe(s));
 let last = performance.now();
 function loop(now){
   const dt = Math.min(0.5, (now - last)/1000); last = now;
